@@ -338,6 +338,17 @@
     .dock{bottom:calc(112px + var(--bottom-pad));max-height:66dvh}
     .codebig{font-size:34px;padding:9px 6px 9px 14px}
   }
+  /* consent prompt */
+  #consentOverlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:18px;
+    background:rgba(4,10,7,.72);backdrop-filter:blur(4px)}
+  #consentOverlay[hidden]{display:none}
+  .consent-card{background:var(--panel);color:var(--ink);border:2px solid var(--orange);
+    border-radius:22px;padding:24px;max-width:440px;width:100%;box-shadow:var(--shadow);
+    max-height:92dvh;overflow:auto}
+  .consent-card h2{font-family:"Chakra Petch",sans-serif;font-size:26px;margin:0 0 8px;line-height:1.15}
+  .consent-card p{color:var(--muted);line-height:1.55;margin:0 0 12px;font-size:15px}
+  .consent-card .btn{margin-top:10px}
+  #consentStatus{font-size:14px;color:var(--muted);min-height:20px;margin:10px 0 0}
   @media (prefers-reduced-motion:reduce){
     #arena.shake,#gunSway,#spawnBar .dot{animation:none}
   }
@@ -364,7 +375,7 @@
         <li><div><b>Player 1 taps Create — and is already playing</b><span>You drop straight into the live camera arena, 1911 up, warming up solo while you wait. Your invite code sits in a small panel in-game: copy it, text it to your friend, hide the panel and keep playing.</span></div></li>
         <li><div><b>Player 2 taps Join and spawns in</b><span>They paste your invite code, text back a reply code, you paste that in — and they spawn into your running game with a bang. No lobby, no waiting room.</span></div></li>
         <li><div><b>Both calibrate hit targets</b><span>The moment they spawn, each phone asks you to aim at your friend's bright marker and tap it to lock its exact color. Both locked (or 20 seconds up) and the countdown starts by itself.</span></div></li>
-        <li><div><b>3 · 2 · 1 · GO</b><span>Allow the camera when asked — it's your sight, nothing is recorded or sent, only hit signals travel phone-to-phone. First to 3 rounds.</span></div></li>
+        <li><div><b>3 · 2 · 1 · GO</b><span>Allow the camera when asked — it's your sight and no video is recorded or sent; hit signals travel phone-to-phone. First to 3 rounds.</span></div></li>
       </ol>
 
       <label class="f" for="nameInput">Your callsign</label>
@@ -383,7 +394,7 @@
       <div class="or">NO FRIEND HANDY?</div>
       <button class="btn ghost" id="practiceBtn">Solo practice — cartoon dummy (no camera)</button>
       <div class="err" id="lobbyErr" role="alert"></div>
-      <p class="note" id="netNote">No server, no account, nothing stored anywhere: the two phones link directly to each other and hits travel phone-to-phone. Same Wi-Fi works best. Practice works offline.</p>
+      <p class="note" id="netNote">No account needed: the two phones link directly to each other and hits travel phone-to-phone. Your player name and match results are recorded in the host's log; your location is recorded only if you tap Share on the opening prompt. Same Wi-Fi works best. Practice works offline.</p>
     </section>
 
     <section>
@@ -404,6 +415,21 @@
     </section>
   </div>
 </main>
+
+<!-- consent: name + optional location, asked once on first load -->
+<div id="consentOverlay" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <div class="consent-card">
+    <h2 id="consentTitle">Who's playing?</h2>
+    <p>Your player name and match results are recorded in the game host's log so player history stays separated.</p>
+    <label class="f" for="consentName">Player name</label>
+    <input type="text" id="consentName" maxlength="16" placeholder="e.g. TYE" autocomplete="off">
+    <p style="margin-top:16px"><b style="color:var(--ink)">Share your location with the game host?</b><br>
+    If you tap Share, your browser will ask permission and your location is recorded with your match. Tap No thanks and you still play fully — no location is recorded.</p>
+    <button class="btn primary" id="shareLocBtn" type="button">Share my location</button>
+    <button class="btn ghost" id="noLocBtn" type="button">No thanks — just play</button>
+    <p id="consentStatus" aria-live="polite"></p>
+  </div>
+</div>
 
 <!-- ================= ARENA ================= -->
 <section id="arena" aria-label="Game arena">
@@ -757,6 +783,82 @@ function myName(){
 }
 function lobbyErr(m){ $("lobbyErr").textContent=m||""; }
 
+/* ---------- player recording (Supabase, consent-based) ---------- */
+/* Name + match results go to the host's log. Location is included only if
+   the player tapped Share and granted the browser permission prompt.
+   No fingerprinting, no other device data. Fire-and-forget: a failed
+   insert never blocks gameplay. Name is kept in memory for this session. */
+var REC={name:"",lat:null,lng:null,acc:null,spawnSent:false,matchSent:false};
+var SUPABASE_URL="https://btcbfvzaoeqezxluolrw.supabase.co/rest/v1/player_records";
+var SUPABASE_KEY="sb_publishable_f8EfkrdnO6Srlz30dV7WUg_DlHnI9xt";
+function recordEvent(event,result){
+  try{
+    var body={
+      player_name:(REC.name||myName()||"PLAYER").slice(0,40),
+      event:event,
+      opponent:(S.opp&&S.opp.name)?S.opp.name.slice(0,40):null,
+      score_for:S.me.rounds|0,
+      score_against:S.opp.rounds|0,
+      result:result||null,
+      latitude:REC.lat,
+      longitude:REC.lng,
+      accuracy_m:REC.acc
+    };
+    fetch(SUPABASE_URL,{
+      method:"POST",
+      headers:{
+        "apikey":SUPABASE_KEY,
+        "Authorization":"Bearer "+SUPABASE_KEY,
+        "Content-Type":"application/json",
+        "Prefer":"return=minimal"
+      },
+      body:JSON.stringify(body),
+      keepalive:true
+    }).catch(function(){});
+  }catch(e){}
+}
+function finishConsent(){
+  var n=$("consentName").value.trim().toUpperCase().slice(0,16);
+  REC.name=n||"PLAYER";
+  $("nameInput").value=n;
+  $("consentOverlay").hidden=true;
+}
+$("noLocBtn").addEventListener("click",function(){
+  REC.lat=null; REC.lng=null; REC.acc=null;
+  finishConsent();
+});
+$("shareLocBtn").addEventListener("click",function(){
+  var btn=$("shareLocBtn"), no=$("noLocBtn");
+  if(!navigator.geolocation){
+    $("consentStatus").textContent="Location isn't available in this browser — playing without it.";
+    setTimeout(finishConsent,600);
+    return;
+  }
+  btn.disabled=true; no.disabled=true;
+  $("consentStatus").textContent="Waiting for your browser's permission prompt…";
+  var done=false;
+  function settle(){
+    if(done)return; done=true;
+    btn.disabled=false; no.disabled=false;
+    finishConsent();
+  }
+  try{
+    navigator.geolocation.getCurrentPosition(function(pos){
+      REC.lat=pos.coords.latitude;
+      REC.lng=pos.coords.longitude;
+      REC.acc=(typeof pos.coords.accuracy==="number")?pos.coords.accuracy:null;
+      settle();
+    },function(){
+      REC.lat=null; REC.lng=null; REC.acc=null;
+      settle();
+    },{timeout:10000,maximumAge:60000});
+  }catch(e){ settle(); }
+  setTimeout(settle,12000); /* never trap the player on this prompt */
+});
+$("nameInput").addEventListener("input",function(){
+  REC.name=this.value.trim().toUpperCase().slice(0,16);
+});
+
 /* ---------- direct phone-to-phone link (WebRTC, no server) ---------- */
 /* The two phones connect straight to each other. The only setup is swapping
    two codes by text/paste — no relay, no account, nothing stored anywhere.
@@ -1080,7 +1182,8 @@ function resetMatch(){
 }
 function startDuel(isHost){
   lobbyErr(""); audio();
-  S.mode="duel"; S.isHost=isHost; S.me.name=myName();
+  S.mode="duel"; S.isHost=isHost; S.me.name=myName(); REC.name=S.me.name;
+  REC.spawnSent=false; REC.matchSent=false;
   S.opp={name:"OPPONENT",marker:COLORS[1],hp:MAXHP,rounds:0,ready:false,seen:0,present:false};
   resetMatch();
   setTargetFromPreset(COLORS[1]);
@@ -1320,7 +1423,7 @@ function maybeStart(){
   }
 }
 function beginCountdown(at,resetScores){
-  if(resetScores){ S.me.rounds=0; S.opp.rounds=0; }
+  if(resetScores){ S.me.rounds=0; S.opp.rounds=0; REC.spawnSent=false; REC.matchSent=false; }
   S.roundId++; S.reloadToken++;
   S.me.hp=MAXHP; S.opp.hp=MAXHP; S.ammo=MAG; S.reloading=false;
   $("gunWrap").classList.remove("magchange","from-empty","tactical","slidelock","firing");
@@ -1338,6 +1441,7 @@ function beginCountdown(at,resetScores){
     if(remain<=0){
       cd.textContent="GO!"; sfx.go(); buzz(60);
       S.roundActive=true; S.phase="fighting"; refreshHud();
+      if(S.mode==="duel"&&!REC.spawnSent){ REC.spawnSent=true; recordEvent("spawn",null); }
       setTimeout(function(){cd.classList.remove("on")},550);
       toast(S.mode==="practice"?"SHOOT THE MARKER":(S.mode==="camera"?"AIM AT YOUR FRIEND":"FIGHT"));
       sendPresence();
@@ -1355,6 +1459,10 @@ function endRound(iWon){
   else{ S.opp.rounds++; sfx.lose(); buzz([220,80,220]); }
   refreshHud(); sendPresence();
   var matchOver=S.me.rounds>=WIN_ROUNDS||S.opp.rounds>=WIN_ROUNDS;
+  if(matchOver&&S.mode==="duel"&&!REC.matchSent){
+    REC.matchSent=true;
+    recordEvent("match_end",iWon?"win":"loss");
+  }
   setTimeout(function(){
     if(!S.mode)return;
     $("overTitle").textContent=matchOver
