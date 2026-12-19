@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TYE HARD — Player Logs</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1rem; background: #111; color: #eee; }
+  input, button { font-size: 1rem; padding: .5rem; margin: .25rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  td, th { border-bottom: 1px solid #333; padding: .4rem; text-align: left; }
+  h2 { margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>TYE HARD — Player Logs</h1>
+
+<form id="login">
+  <input id="email" type="email" placeholder="Email" autocomplete="username" required><br>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required><br>
+  <button>Log in</button>
+  <p id="msg"></p>
+</form>
+
+<div id="data" hidden>
+  <button id="logout">Log out</button>
+  <div id="groups"></div>
+</div>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+// Placeholders filled by Muse once the Supabase project exists.
+const supabase = createClient("https://btcbfvzaoeqezxluolrw.supabase.co", "sb_publishable_f8EfkrdnO6Srlz30dV7WUg_DlHnI9xt");
+
+const $ = (id) => document.getElementById(id);
+
+async function show() {
+  const { data: { session } } = await supabase.auth.getSession();
+  $("login").hidden = !!session;
+  $("data").hidden = !session;
+  if (!session) return;
+  const { data, error } = await supabase
+    .from("player_records")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) { $("groups").textContent = error.message; return; }
+  const byPlayer = {};
+  for (const r of data) (byPlayer[r.player_name] ??= []).push(r);
+  $("groups").innerHTML = Object.entries(byPlayer).map(([name, rows]) => `
+    <h2>${name.replace(/[<>&]/g, "")} (${rows.length})</h2>
+    <table><tr><th>When</th><th>Event</th><th>Opponent</th><th>Score</th><th>Result</th><th>Location</th></tr>
+    ${rows.map(r => `<tr>
+      <td>${new Date(r.created_at).toLocaleString()}</td>
+      <td>${r.event}</td>
+      <td>${(r.opponent ?? "").replace(/[<>&]/g, "")}</td>
+      <td>${r.score_for ?? ""}–${r.score_against ?? ""}</td>
+      <td>${r.result ?? ""}</td>
+      <td>${r.latitude != null ? `<a href="https://maps.google.com/?q=${r.latitude},${r.longitude}" target="_blank">${r.latitude.toFixed(5)}, ${r.longitude.toFixed(5)}</a>` : "not shared"}</td>
+    </tr>`).join("")}
+    </table>`).join("") || "<p>No records yet.</p>";
+}
+
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: $("email").value, password: $("password").value,
+  });
+  $("msg").textContent = error ? error.message : "";
+  show();
+});
+$("logout").addEventListener("click", async () => { await supabase.auth.signOut(); show(); });
+show();
+</script>
+</body>
+</html>
