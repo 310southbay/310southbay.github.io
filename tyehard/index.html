@@ -244,34 +244,76 @@
     padding:7px 13px;font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.06em;
     pointer-events:none;max-width:72vw}
   /* overlays */
-  .overlay{position:absolute;inset:0;display:none;place-items:center;padding:18px;background:rgba(4,10,7,.55);z-index:5}
+  .overlay{position:absolute;inset:0;display:none;place-items:center;padding:18px;background:rgba(4,10,7,.55);z-index:8}
   .overlay.on{display:grid}
-  #readyOverlay{place-items:end center;padding:12px}
-  #readyOverlay .panel{max-height:64dvh;background:rgba(10,20,15,.90)}
-  #readyOverlay.min{background:transparent;place-items:end center;pointer-events:none;padding-bottom:calc(14px + var(--bottom-pad))}
-  #readyOverlay.min .panel{pointer-events:auto;padding:14px 18px}
-  #readyOverlay.min h2,#readyOverlay.min #readyText,#readyOverlay.min .codebig,
-  #readyOverlay.min #sigBlock,#readyOverlay.min .targetrow,#readyOverlay.min .minisw,
-  #readyOverlay.min #readyLeaveBtn{display:none}
+  /* spawn-in flow: waiting bar, invite dock, calibration dock */
+  #spawnBar{position:absolute;left:50%;top:calc(124px + env(safe-area-inset-top,0px));
+    transform:translateX(-50%);z-index:5;display:none;align-items:center;gap:10px;max-width:94vw;
+    background:rgba(6,14,10,.80);border:2px solid var(--neon);border-radius:999px;
+    padding:7px 7px 7px 13px;backdrop-filter:blur(6px);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+  #spawnBar.on{display:flex}
+  #spawnBar .dot{width:11px;height:11px;flex:0 0 11px;border-radius:50%;background:var(--neon);
+    animation:spawnPulse 1s ease-in-out infinite}
+  @keyframes spawnPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.55);opacity:.45}}
+  #spawnText{font-family:"Chakra Petch",sans-serif;font-weight:700;letter-spacing:.03em;font-size:12px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #spawnToggle{border:0;border-radius:999px;background:var(--orange);color:#1c0d02;min-height:40px;
+    font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:12.5px;padding:9px 12px;white-space:nowrap}
+  .dock{position:absolute;left:12px;right:12px;bottom:calc(136px + var(--bottom-pad));z-index:6;
+    display:none;margin:0 auto;max-width:440px;max-height:52dvh;overflow:auto;
+    background:rgba(10,20,15,.93);border:2px solid rgba(255,255,255,.22);border-radius:20px;
+    padding:16px 18px;box-shadow:0 24px 60px rgba(0,0,0,.6);backdrop-filter:blur(6px)}
+  .dock.on{display:block;animation:dockIn .28s ease-out}
+  @keyframes dockIn{from{transform:translateY(16px) scale(.97);opacity:0}}
+  .dock h2{font-family:"Chakra Petch",sans-serif;font-size:23px;margin:0 0 6px}
+  .dock p{color:#bcd6c6;line-height:1.5;margin:0 0 10px;font-size:14.5px}
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #calibBar{top:calc(124px + env(safe-area-inset-top,0px));bottom:auto;left:12px;right:72px;
+    margin:0;max-width:470px;border-color:var(--orange);padding:13px 15px}
+  #calibBar h2{font-size:20px;margin-bottom:2px}
+  #calibBar p{font-size:13.5px;margin-bottom:6px}
+  #calibBar .calibchips{margin:8px 0}
+  #calibBar .chip{padding:6px}
+  #calibBar .btn{padding:12px 16px;font-size:15.5px;margin-top:8px}
+  #lockStatus,#calibTimerText{font-size:12.5px}
+  @media(min-width:760px){#calibBar{left:50%;right:auto;transform:translateX(-50%);width:470px}}
+  .calibhead{display:flex;gap:12px;align-items:center}
+  .calibchips{display:flex;gap:8px;margin:12px 0 10px}
+  .chip{flex:1;text-align:center;border:1.5px solid rgba(255,255,255,.32);border-radius:12px;
+    padding:8px 6px;font-family:"Chakra Petch",sans-serif;font-size:13px;font-weight:700;letter-spacing:.04em;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip.done{border-color:var(--neon);color:#b6ffd0;background:rgba(46,230,107,.15)}
+  .calibtimer{height:10px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+  #calibTimerFill{display:block;height:100%;width:100%;border-radius:99px;
+    background:repeating-linear-gradient(45deg,#ffb020 0 12px,#ff6b1a 12px 24px);transition:width .2s linear}
+  #spawnFx{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);z-index:7;
+    pointer-events:none;display:none;text-align:center;max-width:96vw;line-height:1.05;
+    font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(28px,8vw,58px);
+    color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.45),0 10px 34px rgba(0,0,0,.85)}
+  #spawnFx.go{display:block;animation:spawnPop 1.8s ease-out forwards}
+  @keyframes spawnPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-6deg)}
+    16%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(2deg)}
+    30%{transform:translate(-50%,-50%) scale(1) rotate(0)}
+    76%{opacity:1}100%{opacity:0;transform:translate(-50%,-64%) scale(1.02)}}
   .panel{background:rgba(10,20,15,.94);border:1px solid rgba(255,255,255,.18);border-radius:22px;
     padding:24px;max-width:440px;width:100%;max-height:88dvh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.6)}
   .panel h2{font-family:"Chakra Petch",sans-serif;font-size:27px;margin:0 0 8px}
   .panel p{color:#bcd6c6;line-height:1.55;margin:0 0 14px;font-size:15px}
   .codebig{font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:46px;letter-spacing:.24em;text-align:center;
     background:rgba(255,255,255,.07);border:1.5px dashed rgba(255,255,255,.35);border-radius:16px;padding:14px 6px 14px 18px;margin:12px 0}
-  .panel .btn{margin-top:10px}
-  .panel textarea{width:100%;padding:11px 12px;border-radius:13px;border:1.5px solid rgba(255,255,255,.3);
+  .panel .btn,.dock .btn{margin-top:10px}
+  .panel textarea,.dock textarea{width:100%;padding:11px 12px;border-radius:13px;border:1.5px solid rgba(255,255,255,.3);
     background:rgba(255,255,255,.07);color:#eafff1;font-size:13px;font-family:ui-monospace,Menlo,monospace;
     word-break:break-all;resize:none;outline:none}
-  .panel textarea:focus{border-color:var(--neon)}
-  .panel label.f{color:#bcd6c6}
-  .panel .btn.ghost{color:#eafff1;border-color:rgba(255,255,255,.3)}
+  .panel textarea:focus,.dock textarea:focus{border-color:var(--neon)}
+  .panel label.f,.dock label.f{color:#bcd6c6}
+  .panel .btn.ghost,.dock .btn.ghost{color:#eafff1;border-color:rgba(255,255,255,.3)}
   .targetrow{display:flex;align-items:center;gap:12px;margin:12px 0}
   #targetSwatch{width:44px;height:44px;border-radius:12px;border:2px solid #fff;flex:0 0 44px}
   .minisw{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
   .minisw button{width:42px;height:42px;border-radius:11px;border:2.5px solid transparent;padding:0}
   .minisw button[aria-pressed=true]{border-color:#fff;transform:scale(1.08)}
-  #countdown{position:absolute;inset:0;display:none;place-items:center;z-index:6;pointer-events:none;
+  #countdown{position:absolute;inset:0;display:none;place-items:center;z-index:9;pointer-events:none;
     font-family:"Chakra Petch",sans-serif;font-weight:700;font-size:clamp(90px,26vw,180px);text-shadow:0 8px 40px rgba(0,0,0,.8)}
   #countdown.on{display:grid}
   .statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
@@ -291,11 +333,13 @@
     #reloadWrap{bottom:calc(118px + var(--bottom-pad))}
     #toast{top:17%}
     .panel{max-height:94dvh;padding:18px}
-    #readyOverlay .panel{max-height:90dvh}
+    #spawnBar{top:calc(96px + env(safe-area-inset-top,0px))}
+    #calibBar{top:calc(96px + env(safe-area-inset-top,0px));left:12px;right:auto;width:308px;max-height:calc(100dvh - 112px)}
+    .dock{bottom:calc(112px + var(--bottom-pad));max-height:66dvh}
     .codebig{font-size:34px;padding:9px 6px 9px 14px}
   }
   @media (prefers-reduced-motion:reduce){
-    #arena.shake,#gunSway{animation:none}
+    #arena.shake,#gunSway,#spawnBar .dot{animation:none}
   }
 </style>
 </head>
@@ -307,7 +351,7 @@
 <main class="wrap">
   <span class="pill"><i></i>2 PHONES · REAL SPACE · SEMI-AUTO 1911s</span>
   <h1>Aim at your friend. <span class="hl">Duck for real.</span></h1>
-  <p class="lede">Your phone camera is the sight, a 1911 in your hand. Pop out from behind the couch, line the crosshair up on your friend's bright marker, and squeeze — semi-auto, one round per tap, slide cycling and brass flying. Eight rounds in the magazine, eight hits to put them down, and a mag change takes a full 3 seconds with the slide locked back — that's when you dive for cover. Your phone calls the hit; their phone takes it: flash, shake, buzz, health gone.</p>
+  <p class="lede">Your phone camera is the sight, a 1911 in your hand. Pop out from behind the couch, line the crosshair up on your friend's bright marker, and squeeze — semi-auto, one round per tap, slide cycling and brass flying. Eight rounds in the magazine, eight hits to put them down, and a mag change takes a full 3 seconds with the slide locked back — that's when you dive for cover. Create a game and you're in immediately, warming up solo; your friend spawns into the running game, you both tap-calibrate your hit targets, 3-2-1-GO. Your phone calls the hit; their phone takes it: flash, shake, buzz, health gone.</p>
 
   <div class="grid">
     <section class="card" aria-label="Start a duel">
@@ -317,10 +361,10 @@
       <p class="note" style="margin:10px 0 4px">One tap and your rear camera fills the screen: 1911 and crosshair over your real room, your friend in your sights. Fire at their bright marker to score hits right away — link a second phone below when you want their phone to take the hit too.</p>
       <label class="f">Then link two phones for the scored duel</label>
       <ol class="steps" style="margin-bottom:8px">
-        <li><div><b>Player 1 taps Create</b><span>You get an invite code — copy it and text it to your friend.</span></div></li>
-        <li><div><b>Player 2 opens this same page and taps Join</b><span>They paste your invite code, get a reply code, and text that back. Player 1 pastes the reply and the phones link directly.</span></div></li>
-        <li><div><b>Both allow the camera</b><span>Tap Allow when your browser asks — the rear camera is your sight. Nothing is recorded or sent; only hit signals travel directly between the two phones.</span></div></li>
-        <li><div><b>Markers on, tap ready, fight</b><span>Each player wears their bright color. First to 3 rounds.</span></div></li>
+        <li><div><b>Player 1 taps Create — and is already playing</b><span>You drop straight into the live camera arena, 1911 up, warming up solo while you wait. Your invite code sits in a small panel in-game: copy it, text it to your friend, hide the panel and keep playing.</span></div></li>
+        <li><div><b>Player 2 taps Join and spawns in</b><span>They paste your invite code, text back a reply code, you paste that in — and they spawn into your running game with a bang. No lobby, no waiting room.</span></div></li>
+        <li><div><b>Both calibrate hit targets</b><span>The moment they spawn, each phone asks you to aim at your friend's bright marker and tap it to lock its exact color. Both locked (or 20 seconds up) and the countdown starts by itself.</span></div></li>
+        <li><div><b>3 · 2 · 1 · GO</b><span>Allow the camera when asked — it's your sight, nothing is recorded or sent, only hit signals travel phone-to-phone. First to 3 rounds.</span></div></li>
       </ol>
 
       <label class="f" for="nameInput">Your callsign</label>
@@ -331,10 +375,10 @@
       <p class="note">Wear this color big: a neon shirt, hat, vest, or a taped paper patch on your chest. Your friend's phone hunts for it. Bigger patch = longer range.</p>
 
       <div style="height:14px"></div>
-      <button class="btn primary" id="createBtn">Create duel — get an invite code</button>
+      <button class="btn primary" id="createBtn">Create game — jump in &amp; wait for spawn</button>
 
       <div class="or">OR JOIN YOUR FRIEND</div>
-<button class="btn orange" id="joinBtn">Join — I have an invite code</button>
+<button class="btn orange" id="joinBtn">Join running game — I have an invite code</button>
 
       <div class="or">NO FRIEND HANDY?</div>
       <button class="btn ghost" id="practiceBtn">Solo practice — cartoon dummy (no camera)</button>
@@ -346,8 +390,8 @@
       <div class="card">
         <h2>How a hit works</h2>
         <ol class="steps">
-          <li><div><b>Both join, cameras on</b><span>Rear camera fills the screen, 1911 low in frame, crosshair center. Your room is the map — use real cover, dip in and out for real.</span></div></li>
-          <li><div><b>Lock onto their marker</b><span>Before the round, aim at your friend and tap their marker on screen to teach your phone its exact color. The crosshair turns red when it's in your sights.</span></div></li>
+          <li><div><b>Host plays solo, guest spawns in</b><span>Creating a game puts you straight in the arena — rear camera live, 1911 low in frame, free to aim, fire and mag-change while you wait. When your friend links up they spawn into that same running game. Your room is the map — use real cover, dip in and out for real.</span></div></li>
+          <li><div><b>Calibrate, then 3-2-1-GO</b><span>On spawn, both phones switch to calibration: aim at your friend's marker and tap it on screen to teach your phone its exact color (or lock the preset color). Once both are locked, a short countdown runs and the duel starts. The crosshair turns red when their marker is in your sights.</span></div></li>
           <li><div><b>Semi-auto, shooter's phone calls it</b><span>One round per tap, as fast as you can tap. The instant you fire, your phone checks the crosshair for their marker color. Marker under the crosshair = hit, impact burst on both screens. No marker = dust off the scenery. Eight rounds, then the slide locks back and the mag change takes 3 full seconds — you cannot fire, so move. Reload early with rounds left if you want; it still takes 3 seconds.</span></div></li>
           <li><div><b>Their phone takes the hit</b><span>Impact flash, screen shake, red damage vignette, hard buzz, and one-eighth of their health gone. Eight hits — one full magazine's worth — puts them down. First to 3 rounds takes the match.</span></div></li>
         </ol>
@@ -530,32 +574,47 @@
     <button id="fireBtn">FIRE</button>
   </div>
 
-  <!-- waiting / calibrate / ready -->
-  <div class="overlay" id="readyOverlay">
-    <div class="panel">
-      <h2 id="readyTitle">Link the two phones</h2>
-      <p id="readyText">Exchange codes by text — the phones then connect directly, no server in between.</p>
-      <div id="sigBlock">
-        <label class="f" id="myCodeLabel" style="color:#bcd6c6">Your code — copy &amp; text it to your friend</label>
-        <textarea id="myCode" readonly rows="2" placeholder="Making your code…"></textarea>
-        <button class="btn ghost" id="copyCodeBtn">Copy my code</button>
-        <label class="f" id="theirCodeLabel" style="color:#bcd6c6">Paste their code here</label>
-        <textarea id="theirCode" rows="2" placeholder="Paste the code they texted you"></textarea>
-        <button class="btn orange" id="sigBtn">Connect phones</button>
-        <p id="sigStatus" style="margin-top:10px"></p>
-      </div>
-      <p id="camStatus" style="margin-top:12px">📷 Allow the camera when your browser asks — it's your sight.</p>
-      <div class="targetrow">
-        <div id="targetSwatch"></div>
-        <p style="margin:0" id="calText"><b style="color:#fff">Calibrate:</b> aim at your friend's marker and <b style="color:#fff">tap it on screen</b> to lock its exact color. Or pick the color below.</p>
-      </div>
-      <div class="minisw" id="targetSwatches" role="group" aria-label="Opponent marker color"></div>
-      <p id="lockStatus" style="margin-top:10px">Crosshair turns red when their marker is in your sights.</p>
-      <button class="btn ghost" id="calibBtn">Hide panel — aim &amp; tap their marker</button>
-      <button class="btn primary" id="readyBtn" disabled>I'm ready</button>
-      <button class="btn ghost" id="readyLeaveBtn">Leave</button>
+  <!-- spawn-in flow: waiting bar, invite dock, calibration dock -->
+  <div id="spawnBar"><span class="dot"></span><span id="spawnText">WAITING FOR P2 SPAWN…</span><button id="spawnToggle" type="button">INVITE CODE</button></div>
+
+  <div class="dock" id="invitePanel" role="dialog" aria-label="Invite code">
+    <h2 id="inviteTitle">You're in — warm up!</h2>
+    <p id="inviteText">You're already playing. Swap codes by text and your friend spawns into this game.</p>
+    <div id="sigBlock">
+      <label class="f" id="myCodeLabel">Your code — copy &amp; text it to your friend</label>
+      <textarea id="myCode" readonly rows="2" placeholder="Making your code…"></textarea>
+      <button class="btn ghost" id="copyCodeBtn">Copy my code</button>
+      <label class="f" id="theirCodeLabel">Paste their code here</label>
+      <textarea id="theirCode" rows="2" placeholder="Paste the code they texted you"></textarea>
+      <button class="btn orange" id="sigBtn">Connect phones</button>
+      <p id="sigStatus" style="margin-top:10px"></p>
+    </div>
+    <p id="camStatus">📷 Allow the camera when your browser asks — it's your sight.</p>
+    <div class="btnrow">
+      <button class="btn primary" id="inviteHideBtn">Hide — play warm-up</button>
+      <button class="btn ghost" id="inviteLeaveBtn">Leave</button>
     </div>
   </div>
+
+  <div class="dock" id="calibBar" role="dialog" aria-label="Calibrate hit target">
+    <div class="calibhead">
+      <div id="targetSwatch"></div>
+      <div>
+        <h2 id="calibTitle">Calibrate hit target</h2>
+        <p id="calibText" style="margin:0">Aim at your friend's bright marker and tap it on screen to lock its exact color.</p>
+      </div>
+    </div>
+    <div class="calibchips">
+      <div class="chip" id="calibMeChip">YOU ○</div>
+      <div class="chip" id="calibOppChip">OPPONENT ○</div>
+    </div>
+    <div class="calibtimer"><i id="calibTimerFill"></i></div>
+    <p id="lockStatus" style="margin-top:7px">Crosshair turns red when their marker is in your sights.</p>
+    <button class="btn primary" id="calibConfirmBtn">✓ LOCK IT</button>
+    <p id="calibTimerText" style="margin-top:6px">Both locked starts the countdown — or it auto-starts when the bar runs out.</p>
+  </div>
+
+  <div id="spawnFx" aria-live="polite"></div>
 
   <!-- game over -->
   <div class="overlay" id="overOverlay">
@@ -607,6 +666,8 @@ var S={
   target:{hue:311, satMin:.42, valMin:.32, tol:24, hex:"#ff2bd6", label:"Magenta"},
   isHost:false, pc:null, dc:null, connected:false,
   roundActive:false, roundEnded:false, paused:false,
+  phase:null, inviteOpen:false, calibrated:false, oppCalibrated:false,
+  everSpawned:false, calibTimer:0, calibDeadline:0,
   ammo:MAG, reloading:false, reloadUntil:0, reloadToken:0, roundId:0, lastShot:0, invulnUntil:0,
   shots:0, hits:0, seenShots:{}, muted:false, stream:null, facing:"environment", camErr:"",
   lockCoverage:0, markerBox:null, raf:0, lastSample:0, heartbeat:0, presenceTimer:0,
@@ -671,9 +732,6 @@ function setTargetFromPreset(c){
 }
 function paintTarget(){
   $("targetSwatch").style.background=S.target.hex;
-  var btns=$("targetSwatches").children;
-  for(var i=0;i<btns.length;i++)
-    btns[i].setAttribute("aria-pressed", COLORS[i].hex===S.target.hex ? "true":"false");
 }
 
 /* ---------- lobby swatches ---------- */
@@ -691,8 +749,6 @@ function buildSwatches(el,withLabels,onPick,initial){
   });
 }
 buildSwatches($("mySwatches"),true,function(c){S.me.marker=c;},0);
-buildSwatches($("targetSwatches"),false,function(c){setTargetFromPreset(c);
-  $("lockStatus").textContent="Hunting for "+c.name.toLowerCase()+". Crosshair turns red when it's in your sights.";},1);
 paintTarget();
 
 function myName(){
@@ -717,7 +773,8 @@ function setConn(ok,label){
 }
 function sendPresence(){
   publish({type:"presence",name:S.me.name,marker:S.me.marker.id,hp:S.me.hp,
-    rounds:S.me.rounds,ready:S.me.ready,host:S.isHost,active:S.roundActive});
+    rounds:S.me.rounds,ready:S.me.ready,host:S.isHost,active:S.roundActive,
+    calibrated:S.calibrated});
 }
 /* --- compact invite codes: keep only the SDP lines WebRTC actually needs --- */
 function encodeCode(desc){
@@ -771,8 +828,7 @@ function wireChannel(dc){
   S.dc=dc;
   dc.onopen=function(){
     S.connected=true; setConn(true,"linked phone-to-phone");
-    $("sigBlock").style.display="none";
-    sendPresence(); refreshReadyPanel();
+    sendPresence(); refreshPhaseUI();
   };
   dc.onmessage=function(e){
     var msg; try{msg=JSON.parse(e.data)}catch(err){return}
@@ -804,7 +860,7 @@ function hostMakeInvite(){
     .then(function(){ return waitIce(pc); })
     .then(function(){
       $("myCode").value=encodeCode(pc.localDescription);
-      sigStatus("Step 1: copy your invite code and text it to your friend. Step 2: paste their reply code below and tap Connect.");
+      sigStatus("Step 1: copy your invite code and text it to your friend. Step 2: paste their reply code below and tap Connect — they spawn straight in. Hide this panel and warm up while you wait.");
     })
     .catch(function(){ sigStatus("Couldn't make an invite code on this browser. Try updated Safari/Chrome."); });
 }
@@ -817,7 +873,7 @@ function guestMakeReply(code){
     .then(function(){ return waitIce(pc); })
     .then(function(){
       $("myCode").value=encodeCode(pc.localDescription);
-      sigStatus("Reply code made. Copy it and text it back to your friend — the phones link as soon as they paste it and tap Connect. Keep this page open.");
+      sigStatus("Reply code made. Copy it and text it back — you spawn into their game the moment they paste it and tap Connect. Hide this panel and warm up meanwhile.");
     })
     .catch(function(){ sigStatus("That invite code didn't work. Make sure you pasted the whole code, then try again."); });
 }
@@ -851,21 +907,38 @@ function onMessage(m){
     S.opp.present=true; S.opp.seen=Date.now();
     S.opp.name=(m.name||"OPPONENT").slice(0,16);
     S.opp.hp=clampHp(m.hp); S.opp.rounds=m.rounds|0; S.opp.ready=!!m.ready;
+    if(m.calibrated)S.oppCalibrated=true;
     var mk=COLORS.filter(function(c){return c.id===m.marker})[0];
-    if(mk && mk.id!==S.opp.marker.id){ S.opp.marker=mk; setTargetFromPreset(mk); }
-    else if(mk) S.opp.marker=mk;
-    if(!wasPresent){
+    if(mk){
+      var markerChanged=mk.id!==S.opp.marker.id;
+      S.opp.marker=mk;
+      /* don't stomp a tap-calibration the player already locked in warm-up */
+      if(markerChanged&&!S.calibrated)setTargetFromPreset(mk);
+    }
+    if(!wasPresent&&S.mode==="duel"&&S.phase==="waiting"){
+      spawnOpponent();
+    }else if(!wasPresent){
       toast(S.opp.name+" JOINED"); sfx.beep();
       if(S.me.ready)publish({type:"ready",ready:true},1);
+      if(S.phase==="calibrating"){
+        S.calibDeadline=Date.now()+CALIB_MS;
+        clearInterval(S.calibTimer);
+        S.calibTimer=setInterval(calibTick,200);
+      }
     }
     if(S.paused && S.roundActive){ S.paused=false; toast("RECONNECTED"); }
-    refreshHud(); refreshReadyPanel(); maybeStart();
+    refreshHud(); refreshPhaseUI(); maybeStart(); checkBothCalibrated();
+  }
+  else if(m.type==="calibrated"){
+    S.oppCalibrated=true; S.opp.seen=Date.now(); S.opp.present=true;
+    refreshPhaseUI(); checkBothCalibrated();
   }
   else if(m.type==="ready"){
     S.opp.ready=!!m.ready; S.opp.seen=Date.now(); S.opp.present=true;
     refreshReadyPanel(); maybeStart();
   }
   else if(m.type==="start"){
+    if(S.phase==="countdown"||S.phase==="fighting")return; /* duplicate start */
     beginCountdown(m.at||Date.now()+3000, !!m.resetScores);
   }
   else if(m.type==="hit"){
@@ -881,9 +954,15 @@ function onMessage(m){
     if(!S.roundEnded) endRound(true);
   }
   else if(m.type==="bye"){
-    S.opp.present=false; S.opp.ready=false;
-    toast("OPPONENT LEFT"); refreshReadyPanel();
+    S.opp.present=false; S.opp.ready=false; S.oppCalibrated=false;
+    toast("OPPONENT LEFT");
+    if(S.phase==="waiting"||S.phase==="calibrating"){
+      clearInterval(S.calibTimer);
+      S.phase="waiting"; S.inviteOpen=true;
+      sigStatus("Your opponent left before the duel started. Leave and create a fresh game for a new invite code.");
+    }
     if(S.roundActive){ S.paused=true; }
+    refreshHud(); refreshPhaseUI();
   }
 }
 function clampHp(v){ v=+v; if(isNaN(v))return MAXHP; return Math.max(0,Math.min(MAXHP,v)); }
@@ -902,22 +981,21 @@ function leaveGame(){
   if(S.dc){ try{S.dc.close()}catch(e){} S.dc=null; }
   if(S.pc){ try{S.pc.close()}catch(e){} S.pc=null; }
   if(S.stream){ S.stream.getTracks().forEach(function(t){t.stop()}); S.stream=null; }
-  clearInterval(S.heartbeat); clearInterval(S.presenceTimer);
+  clearInterval(S.heartbeat); clearInterval(S.presenceTimer); clearInterval(S.calibTimer);
   cancelAnimationFrame(S.raf);
-  S.mode=null; S.roundActive=false; S.connected=false; S.me.ready=false; S.opp.present=false;
+  S.mode=null; S.phase=null; S.roundActive=false; S.connected=false; S.me.ready=false; S.opp.present=false;
+  refreshPhaseUI();
   $("camHint").style.display="none";
   $("arena").classList.remove("on");
   document.body.style.overflow="";
   hideOverlays();
 }
 function hideOverlays(){
-  $("readyOverlay").classList.remove("min");
-  $("calibBtn").textContent="Hide panel — aim & tap their marker";
-  ["readyOverlay","overOverlay","errOverlay"].forEach(function(id){$(id).classList.remove("on")});
+  ["overOverlay","errOverlay"].forEach(function(id){$(id).classList.remove("on")});
   $("countdown").classList.remove("on");
 }
 $("leaveBtn").addEventListener("click",leaveGame);
-$("readyLeaveBtn").addEventListener("click",leaveGame);
+$("inviteLeaveBtn").addEventListener("click",leaveGame);
 $("overLeaveBtn").addEventListener("click",leaveGame);
 $("errLeaveBtn").addEventListener("click",leaveGame);
 $("muteBtn").addEventListener("click",function(){
@@ -975,7 +1053,7 @@ $("errRetryBtn").addEventListener("click",function(){
   startCamera(function(ok){
     if(ok){
       hideOverlays();
-      if(S.mode==="duel"){$("readyOverlay").classList.add("on");refreshReadyPanel();}
+      if(S.mode==="duel"){refreshPhaseUI();}
       else if(S.mode==="camera"){$("camHint").style.display="block";setConn(true,"camera live");
         beginCountdown(Date.now()+1200,false);}
     }
@@ -1009,7 +1087,6 @@ function startDuel(isHost){
   openArena(); hideOverlays();
   $("camHint").style.display="none";
   setConn(false,"not linked yet");
-  $("readyOverlay").classList.add("on");
   $("sigBlock").style.display="block";
   $("myCode").value=""; $("theirCode").value=""; sigStatus("");
   $("myCodeLabel").textContent=isHost
@@ -1020,8 +1097,8 @@ function startDuel(isHost){
     :"Step 1 — paste their invite code here";
   $("sigBtn").textContent=isHost?"Connect phones":"Make my reply code";
   if(isHost)hostMakeInvite();
-  else sigStatus("Paste the invite code your friend texted you, then tap Make my reply code.");
-  refreshReadyPanel(); refreshHud();
+  else sigStatus("Paste the invite code your friend texted you, then tap Make my reply code. You can hide this panel and warm up while you wait to spawn.");
+  enterWaiting();
   $("camStatus").textContent="📷 Allow the camera when your browser asks — it's your sight.";
   startCamera(function(ok){
     if(ok)$("camStatus").textContent="📷 Camera on. That's your sight — hold the phone up and aim with your body.";
@@ -1035,7 +1112,7 @@ function startDuel(isHost){
     if(S.opp.present && Date.now()-S.opp.seen>8000){
       S.opp.present=false; S.opp.ready=false;
       if(S.roundActive && !S.paused){ S.paused=true; toast("CONNECTION LOST"); }
-      refreshReadyPanel();
+      refreshPhaseUI();
     }
   },1000);
 }
@@ -1088,34 +1165,138 @@ function startCameraMode(){
 $("cameraBtn").addEventListener("click",startCameraMode);
 
 /* ---------- ready / countdown / rounds ---------- */
-function refreshReadyPanel(){
-  if(S.mode!=="duel")return;
-  var btn=$("readyBtn");
-  if(!S.opp.present){
-    $("readyTitle").textContent="Link the two phones";
-    $("readyText").textContent=S.isHost
-      ?"Text your invite code to your friend, paste their reply code, tap Connect. The phones then talk directly — no server, nothing stored. Meanwhile, get your marker on and find your cover."
-      :"Paste your friend's invite code, make your reply code, and text it back. Keep this page open — the phones link directly, no server in between.";
-    btn.disabled=true; btn.textContent="Waiting for link…";
-  }else{
-    $("readyTitle").textContent=S.opp.name+" is in";
-    $("readyText").textContent="Calibrate on their marker, pick your cover, then both tap ready. First to "+WIN_ROUNDS+" rounds. Eight hits — a full magazine — downs a player.";
-    btn.disabled=false;
-    btn.textContent=S.me.ready?(S.opp.ready?"Starting…":"Ready ✓ — waiting for "+S.opp.name):"I'm ready";
+function refreshPhaseUI(){
+  var duel=S.mode==="duel";
+  $("spawnBar").classList.toggle("on",duel&&S.phase==="waiting");
+  $("invitePanel").classList.toggle("on",duel&&S.phase==="waiting"&&S.inviteOpen);
+  $("calibBar").classList.toggle("on",duel&&S.phase==="calibrating");
+  if(duel&&S.phase==="waiting"){
+    $("spawnText").textContent=S.isHost
+      ?"WAITING FOR P2 SPAWN…":"JOINING THE GAME…";
+    $("spawnToggle").textContent=S.inviteOpen?"HIDE — PLAY":"INVITE CODE";
+    $("inviteTitle").textContent=S.isHost?"You're in — warm up!":"Spawn into their game";
+    $("inviteText").textContent=S.isHost
+      ?"You're already playing: aim, fire, mag-change. Text the invite code to your friend — when they link up they spawn into this game, then you both calibrate hit targets and the countdown runs."
+      :"Your friend is already in the arena waiting. Paste their invite code, text back your reply code, and you spawn straight in. Warm up with the 1911 meanwhile.";
   }
-  $("lockStatus").textContent=S.lockCoverage>0.12
-    ?"Marker in your sights — that's a hit if you fire now."
-    :"Hunting "+S.target.label.toLowerCase()+". Crosshair turns red when their marker is in your sights.";
+  if(duel&&S.phase==="calibrating")refreshCalibUI();
 }
-$("calibBtn").addEventListener("click",function(){
-  var ov=$("readyOverlay"), min=ov.classList.toggle("min");
-  this.textContent=min?"Show setup panel":"Hide panel — aim & tap their marker";
+function refreshReadyPanel(){ refreshPhaseUI(); }
+function enterWaiting(){
+  S.phase="waiting"; S.inviteOpen=true;
+  S.calibrated=false; S.oppCalibrated=false; S.everSpawned=false;
+  S.roundActive=false;
+  refreshPhaseUI(); refreshHud();
+}
+function spawnBurst(hex){
+  var fx=$("fx"); if(!fx)return;
+  var cx=window.innerWidth/2, cy=window.innerHeight/2;
+  for(var i=0;i<22;i++){
+    var p=document.createElement("div"); p.className="fxpart";
+    var sz=4+Math.random()*9;
+    p.style.cssText="left:"+cx+"px;top:"+cy+"px;width:"+sz+"px;height:"+sz+"px;background:"+
+      (i%3?hex:"#ffffff");
+    fx.appendChild(p);
+    var ang=Math.random()*Math.PI*2, dist=90+Math.random()*170;
+    var dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist+dist*.3;
+    (function(el){
+      el.animate([
+        {transform:"translate(-50%,-50%) scale(1)",opacity:1},
+        {transform:"translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px)) scale(.25)",opacity:0}
+      ],{duration:520+Math.random()*380,easing:"cubic-bezier(.17,.67,.35,1)"})
+      .onfinish=function(){el.remove()};
+    })(p);
+  }
+}
+function spawnOpponent(){
+  S.everSpawned=true;
+  var fx=$("spawnFx");
+  fx.textContent="💥 "+S.opp.name+" SPAWNED!";
+  fx.classList.remove("go"); void fx.offsetWidth; fx.classList.add("go");
+  impactAt(window.innerWidth/2,window.innerHeight/2,true,false);
+  spawnBurst(S.opp.marker.hex);
+  sfx.go(); buzz([70,40,130]);
+  enterCalibration();
+}
+var CALIB_MS=20000;
+function enterCalibration(){
+  if(S.phase==="fighting"||S.phase==="countdown")return;
+  S.phase="calibrating"; S.inviteOpen=false; S.roundActive=false;
+  S.calibDeadline=Date.now()+CALIB_MS;
+  clearInterval(S.calibTimer);
+  S.calibTimer=setInterval(calibTick,200);
+  refreshPhaseUI(); refreshHud();
+  if(S.calibrated)publish({type:"calibrated"},1);
+  checkBothCalibrated();
+}
+function refreshCalibUI(){
+  var both=S.calibrated&&S.oppCalibrated;
+  $("calibText").textContent=both
+    ?"Both locked ✓ — countdown starting…"
+    :(S.calibrated
+      ?"LOCKED ✓ Waiting for "+S.opp.name+" to calibrate. Tap their marker again to redo yours."
+      :"Aim at "+S.opp.name+"'s "+S.opp.marker.name.toLowerCase()+" marker and tap it on screen to lock its color — or use the preset.");
+  var me=$("calibMeChip"), op=$("calibOppChip");
+  me.textContent="YOU "+(S.calibrated?"✓ LOCKED":"○ TAP MARKER");
+  me.className="chip"+(S.calibrated?" done":"");
+  op.textContent=S.opp.name+" "+(S.oppCalibrated?"✓ LOCKED":"○ CALIBRATING");
+  op.className="chip"+(S.oppCalibrated?" done":"");
+  var btn=$("calibConfirmBtn");
+  btn.disabled=S.calibrated;
+  btn.textContent=S.calibrated?"✓ YOUR TARGET IS LOCKED"
+    :"✓ USE "+S.opp.marker.name.toUpperCase()+" — LOCK IT";
+  calibTick(true);
+}
+function calibTick(quiet){
+  if(S.phase!=="calibrating")return;
+  var remain=Math.max(0,S.calibDeadline-Date.now());
+  $("calibTimerFill").style.width=(100*remain/CALIB_MS)+"%";
+  $("calibTimerText").textContent="Auto-start in "+Math.ceil(remain/1000)+
+    "s — both locked starts it now.";
+  if(remain>0||quiet)return;
+  clearInterval(S.calibTimer);
+  if(!S.opp.present)return;
+  if(S.isHost){ startFromCalibration(); }
+  else{
+    $("calibText").textContent="Time! Starting…";
+    setTimeout(function(){
+      if(S.phase==="calibrating"&&S.opp.present)
+        beginCountdown(Date.now()+800,
+          S.me.rounds>=WIN_ROUNDS||S.opp.rounds>=WIN_ROUNDS);
+    },4000);
+  }
+}
+function confirmCalibration(){
+  if(S.calibrated&&S.phase==="calibrating"){ refreshPhaseUI(); return; }
+  S.calibrated=true;
+  publish({type:"calibrated"},1); sendPresence();
+  refreshPhaseUI(); checkBothCalibrated();
+}
+function checkBothCalibrated(){
+  if(S.mode!=="duel"||S.phase!=="calibrating")return;
+  if(!S.calibrated||!S.oppCalibrated||!S.opp.present)return;
+  if(S.isHost)startFromCalibration();
+  else refreshPhaseUI(); /* host sends the start; both-locked text shows */
+}
+function startFromCalibration(){
+  if(S.phase!=="calibrating")return;
+  clearInterval(S.calibTimer);
+  var reset=(S.me.rounds>=WIN_ROUNDS||S.opp.rounds>=WIN_ROUNDS);
+  var at=Date.now()+3200; /* 3 · 2 · 1 · GO */
+  publish({type:"start",at:at,resetScores:reset},1);
+  beginCountdown(at,reset);
+}
+$("spawnToggle").addEventListener("click",function(){
+  audio(); S.inviteOpen=!S.inviteOpen; refreshPhaseUI();
 });
-$("readyBtn").addEventListener("click",function(){
-  audio();
-  S.me.ready=!S.me.ready;
-  publish({type:"ready",ready:S.me.ready},1); sendPresence();
-  refreshReadyPanel(); maybeStart();
+$("inviteHideBtn").addEventListener("click",function(){
+  audio(); S.inviteOpen=false; refreshPhaseUI();
+  toast(S.isHost?"WARM UP — WAITING TO SPAWN":"WARM UP — TEXT THAT REPLY CODE");
+});
+$("calibConfirmBtn").addEventListener("click",function(){
+  audio(); setTargetFromPreset(S.opp.marker);
+  buzz(40); sfx.beep(); toast("MARKER LOCKED");
+  confirmCalibration();
 });
 $("rematchBtn").addEventListener("click",function(){
   audio();
@@ -1130,6 +1311,7 @@ $("rematchBtn").addEventListener("click",function(){
 });
 function maybeStart(){
   if(S.mode!=="duel"||!S.isHost)return;
+  if(S.phase==="calibrating"||S.phase==="countdown"||S.phase==="waiting")return;
   if(S.me.ready&&S.opp.ready&&S.opp.present&&!S.roundActive){
     var reset=(S.me.rounds>=WIN_ROUNDS||S.opp.rounds>=WIN_ROUNDS);
     var at=Date.now()+3200;
@@ -1145,7 +1327,8 @@ function beginCountdown(at,resetScores){
   S.roundEnded=false; S.roundActive=false; S.paused=false; S.invulnUntil=0;
   S.me.ready=false; S.opp.ready=false;
   if(S.mode==="practice"){ S.demo.hp=MAXHP; }
-  hideOverlays(); refreshHud(); renderAmmo();
+  S.phase="countdown"; clearInterval(S.calibTimer);
+  hideOverlays(); refreshPhaseUI(); refreshHud(); renderAmmo();
   var cd=$("countdown"); cd.classList.add("on");
   var lastShown=null;
   var duration=Math.max(0,at-Date.now()), startedAt=performance.now();
@@ -1154,7 +1337,7 @@ function beginCountdown(at,resetScores){
     var remain=duration-(performance.now()-startedAt);
     if(remain<=0){
       cd.textContent="GO!"; sfx.go(); buzz(60);
-      S.roundActive=true;
+      S.roundActive=true; S.phase="fighting"; refreshHud();
       setTimeout(function(){cd.classList.remove("on")},550);
       toast(S.mode==="practice"?"SHOOT THE MARKER":(S.mode==="camera"?"AIM AT YOUR FRIEND":"FIGHT"));
       sendPresence();
@@ -1167,7 +1350,7 @@ function beginCountdown(at,resetScores){
 }
 function endRound(iWon){
   if(S.roundEnded)return;
-  S.roundEnded=true; S.roundActive=false;
+  S.roundEnded=true; S.roundActive=false; S.phase="over"; refreshPhaseUI();
   if(iWon){ S.me.rounds++; sfx.win(); buzz([80,60,80,60,160]); }
   else{ S.opp.rounds++; sfx.lose(); buzz([220,80,220]); }
   refreshHud(); sendPresence();
@@ -1179,7 +1362,7 @@ function endRound(iWon){
       :(iWon?"You win the round":S.opp.name+" wins the round");
     $("overText").textContent=matchOver
       ?"Final score "+S.me.rounds+" – "+S.opp.rounds+". Rematch resets the score."
-      :"Score "+S.me.rounds+" – "+S.opp.rounds+". First to "+WIN_ROUNDS+". Swap cover, re-calibrate if the light changed, go again.";
+      :"Score "+S.me.rounds+" – "+S.opp.rounds+". First to "+WIN_ROUNDS+". Swap cover and go again — tap their marker mid-round to re-calibrate if the light changed.";
     $("statShots").textContent=S.shots;
     $("statHits").textContent=S.hits;
     $("statAcc").textContent=S.shots?Math.round(100*S.hits/S.shots)+"%":"—";
@@ -1196,7 +1379,7 @@ function strikePips(hp){
 }
 function refreshHud(){
   $("myNameHud").textContent=S.me.name;
-  $("oppNameHud").textContent=S.opp.name;
+  $("oppNameHud").textContent=(S.mode==="duel"&&!S.opp.present)?"PLAYER 2 · ?":S.opp.name;
   $("myHp").style.width=S.me.hp+"%";
   $("myHp").style.background=S.me.hp<=25?"var(--danger)":(S.me.hp<=50?"#ffb020":"var(--neon)");
   $("oppHp").style.width=S.opp.hp+"%";
@@ -1204,7 +1387,10 @@ function refreshHud(){
   $("oppStrikes").textContent=strikePips(S.opp.hp);
   $("myScore").textContent=S.me.rounds;
   $("oppScore").textContent=S.opp.rounds;
-  if(S.mode==="duel")$("roundLabel").textContent="Rounds · first to "+WIN_ROUNDS;
+  if(S.mode==="duel")$("roundLabel").textContent=
+    S.phase==="waiting"?"Warm-up":
+    S.phase==="calibrating"?"Calibrate":
+    S.phase==="countdown"?"Get ready":"Rounds · first to "+WIN_ROUNDS;
 }
 function renderAmmo(){
   var el=$("ammo"); el.innerHTML="";
@@ -1311,7 +1497,10 @@ function ejectBrass(){
 
 /* ---------- firing: semi-auto 1911, 8-round mag ---------- */
 function fire(){
-  if(!S.mode||!S.roundActive||S.paused)return;
+  var warmup=S.mode==="duel"&&S.phase==="waiting";
+  if(!S.mode||S.paused)return;
+  if(S.phase==="calibrating"){ toast("TAP THEIR MARKER TO CALIBRATE"); return; }
+  if(!S.roundActive&&!warmup)return;
   if(S.reloading){ sfx.dry(); buzz(25); return; }
   if(S.ammo<=0){ sfx.dry(); buzz(30); reload(); return; }
   var now=performance.now();
@@ -1319,7 +1508,7 @@ function fire(){
   /* hit detection: shooter's phone judges the crosshair at the fire moment */
   sampleFrame(true);
   var hit=S.lockCoverage>=0.18;
-  S.lastShot=now; S.ammo--; S.shots++;
+  S.lastShot=now; S.ammo--; if(!warmup)S.shots++;
   var shotId=S.me.id+"-"+now+"-"+S.shots, mode=S.mode, empty=S.ammo<=0;
   sfx.shot(); buzz(empty?[60,30,90]:45);
   var gw=$("gunWrap");
@@ -1333,8 +1522,11 @@ function fire(){
   var cx=window.innerWidth/2, cy=window.innerHeight/2;
   impactAt(cx,cy,hit,false);
   if(hit){
-    S.hits++; retrigger("hitmark"); sfx.hit(); sfx.impact(); buzz([50,30,80]);
-    if(mode==="practice"||mode==="camera"){
+    if(!warmup)S.hits++;
+    retrigger("hitmark"); sfx.hit(); sfx.impact(); buzz([50,30,80]);
+    if(warmup){
+      toast("WARM-UP HIT");
+    }else if(mode==="practice"||mode==="camera"){
       if(mode==="practice"){
         S.demo.hp=Math.max(0,S.demo.hp-DAMAGE); S.demo.flash=performance.now();
         S.opp.hp=S.demo.hp;
@@ -1355,16 +1547,17 @@ function fire(){
   }else{
     sfx.dust(); toast("MISS");
   }
-  if(empty&&S.roundActive&&!S.roundEnded){
+  if(empty&&(S.roundActive||warmup)&&!S.roundEnded){
     toast("SLIDE LOCKED");
     var rid=S.roundId;
     setTimeout(function(){
-      if(S.mode===mode&&S.roundId===rid&&S.ammo<=0&&S.roundActive)reload();
+      if(S.mode===mode&&S.roundId===rid&&S.ammo<=0&&(S.roundActive||S.phase==="waiting"))reload();
     },620);
   }
 }
 function reload(){
   if(S.reloading||S.ammo>=MAG||!S.mode)return;
+  if(S.phase==="calibrating"||S.phase==="countdown")return;
   S.reloading=true;
   S.reloadStart=performance.now();
   S.reloadUntil=S.reloadStart+RELOAD_MS;
@@ -1389,7 +1582,7 @@ function finishReload(token){
   S.ammo=MAG; S.reloading=false;
   $("gunWrap").classList.remove("magchange","from-empty","tactical","slidelock");
   renderAmmo(); buzz(40);
-  if(S.roundActive)toast("MAG IN — 8 ROUNDS");
+  if(S.roundActive||S.phase==="waiting")toast("MAG IN — 8 ROUNDS");
 }
 $("fireBtn").addEventListener("pointerdown",function(e){ e.preventDefault(); audio(); fire(); });
 $("reloadBtn").addEventListener("click",function(){ audio(); reload(); });
@@ -1492,13 +1685,13 @@ function sampleFrame(force){
   $("cross").classList.toggle("lock",locked);
   $("lockLabel").classList.toggle("on",locked&&S.roundActive);
   var br=$("bracket");
-  if(S.markerBox&&(S.roundActive||$("readyOverlay").classList.contains("on"))){
+  if(S.markerBox&&(S.roundActive||S.phase==="waiting"||S.phase==="calibrating")){
     br.style.display="block";
     br.style.left=S.markerBox.x+"px"; br.style.top=S.markerBox.y+"px";
     br.style.width=S.markerBox.w+"px"; br.style.height=S.markerBox.h+"px";
     br.style.margin=(-S.markerBox.h/2)+"px 0 0 "+(-S.markerBox.w/2)+"px";
   }else br.style.display="none";
-  if($("readyOverlay").classList.contains("on")&&S.opp.present){
+  if((S.phase==="calibrating"||S.phase==="waiting")&&S.opp.present){
     $("lockStatus").textContent=locked
       ?"Marker in your sights — that's a hit if you fire now."
       :"Hunting "+S.target.label.toLowerCase()+". Crosshair turns red when their marker is in your sights.";
@@ -1533,7 +1726,9 @@ arenaEl.addEventListener("pointerdown",function(e){
   S.target={hue:hsv.h,satMin:Math.max(.30,hsv.s-.28),valMin:Math.max(.20,hsv.v-.32),
             tol:20,hex:"rgb("+r+","+g+","+b+")",label:"Calibrated marker"};
   paintTarget(); buzz(40); sfx.beep();
-  toast("MARKER LOCKED");
+  if(S.mode==="duel"&&S.phase==="calibrating")confirmCalibration();
+  else if(S.mode==="duel"&&S.phase==="waiting")S.calibrated=true;
+  toast(S.mode==="duel"&&S.phase==="waiting"?"MARKER LOCKED — READY":"MARKER LOCKED");
   $("lockStatus").textContent="Calibrated to the exact color you tapped. Aim at it — crosshair should turn red.";
 });
 arenaEl.addEventListener("pointermove",function(e){
@@ -1653,7 +1848,8 @@ function loop(now){
   }else{
     rw.style.display="none";
     fb.classList.remove("reloading");
-    if(fb.textContent!=="FIRE")fb.textContent="FIRE";
+    var want=S.phase==="calibrating"?"WAIT":(S.phase==="countdown"?"READY":"FIRE");
+    if(fb.textContent!==want)fb.textContent=want;
   }
   S.raf=requestAnimationFrame(loop);
 }
