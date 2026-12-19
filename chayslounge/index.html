@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Chay's Lounge — Hand-Tracking Gesture Synth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#120d16; --bg2:#1a1222; --panel:#1e1529; --panel2:#251a33;
+    --ink:#f4ead8; --dim:#b9a8c9; --faint:#8a779e;
+    --amber:#ffb347; --amber2:#ff8a3d; --teal:#3ee6c4; --pink:#ff5d8f;
+    --line:rgba(244,234,216,.14);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 50% -120px, rgba(255,138,61,.16), transparent 60%),
+      radial-gradient(900px 600px at 90% 110%, rgba(62,230,196,.08), transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 320px);
+    color:var(--ink);
+    font-family:"Archivo",system-ui,sans-serif;
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;min-height:40px}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  /* ---------- banner ---------- */
+  header{max-width:1240px;margin:0 auto;padding:26px 20px 6px;text-align:center}
+  .sign{
+    font-family:"Monoton",cursive;font-weight:400;
+    font-size:clamp(2.6rem,8.5vw,5.2rem);line-height:1.05;margin:0;letter-spacing:.02em;
+    color:#ffd9a0;
+    text-shadow:0 0 6px rgba(255,179,71,.9),0 0 22px rgba(255,138,61,.75),0 0 54px rgba(255,93,143,.55),0 0 110px rgba(255,93,143,.35);
+  }
+  .sign .teal{color:#c8fff2;text-shadow:0 0 6px rgba(62,230,196,.95),0 0 24px rgba(62,230,196,.8),0 0 60px rgba(62,230,196,.45)}
+  .tagline{margin:10px 0 0;color:var(--dim);font-size:clamp(.92rem,2.6vw,1.05rem);letter-spacing:.14em;text-transform:uppercase}
+  .tagline b{color:var(--amber);font-weight:700}
+
+  main{max-width:1240px;margin:0 auto;padding:18px 16px 34px;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:18px;align-items:start}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;
+    background:
+      radial-gradient(600px 300px at 50% 115%, rgba(255,138,61,.28), transparent 65%),
+      linear-gradient(180deg,#241533,#160f20 70%);
+    border:1px solid var(--line);
+    box-shadow:0 24px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.03);
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .stage::before{ /* lounge floor boards */
+    content:"";position:absolute;inset:auto 0 0 0;height:26%;
+    background:repeating-linear-gradient(90deg,rgba(255,179,71,.07) 0 2px,transparent 2px 72px),linear-gradient(180deg,transparent,rgba(0,0,0,.55));
+    pointer-events:none;
+  }
+  .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .5s}
+  .stage.cam-on video{opacity:1}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .stage .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(10,6,16,.55))}
+
+  .chip{
+    position:absolute;top:12px;z-index:5;max-width:46%;
+    background:rgba(18,11,26,.78);border:1px solid var(--line);border-radius:999px;
+    padding:7px 13px;font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.35;
+    backdrop-filter:blur(6px);opacity:.55;transition:opacity .25s,border-color .25s;
+  }
+  .chip.live{opacity:1}
+  .chip.left{left:12px;border-color:rgba(255,179,71,.45)}
+  .chip.right{right:12px;text-align:right;border-color:rgba(62,230,196,.45)}
+  .chip .who{font-weight:600;letter-spacing:.08em}
+  .chip.left .who{color:var(--amber)} .chip.right .who{color:var(--teal)}
+  .chip .what{color:var(--ink)}
+
+  .status{
+    position:absolute;left:12px;right:12px;bottom:12px;z-index:5;text-align:center;
+    font-family:"IBM Plex Mono",monospace;font-size:.8rem;color:var(--dim);
+    text-shadow:0 1px 8px rgba(0,0,0,.8);pointer-events:none;
+  }
+
+  .start-overlay{
+    position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;padding:24px;text-align:center;background:rgba(14,9,20,.45);
+  }
+  .start-overlay[hidden]{display:none}
+  .start-overlay p{margin:0;max-width:44ch;color:var(--ink);font-size:1.02rem;line-height:1.55;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+  .start-overlay p b{color:var(--amber)}
+  .start-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .btn{
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    border-radius:999px;padding:11px 20px;font-size:.95rem;font-weight:600;
+    transition:transform .12s,background .15s,border-color .15s;
+  }
+  .btn:hover{border-color:rgba(244,234,216,.4)}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(180deg,var(--amber),var(--amber2));color:#2a1503;border-color:transparent;box-shadow:0 6px 24px rgba(255,138,61,.4)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn[aria-pressed="true"]{background:rgba(62,230,196,.16);border-color:rgba(62,230,196,.6);color:#c8fff2}
+  .btn:disabled{opacity:.45;cursor:default}
+
+  /* ---------- deck ---------- */
+  .deck{display:flex;flex-direction:column;gap:14px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .card h2{margin:0 0 12px;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .transport{display:flex;gap:9px;flex-wrap:wrap}
+  .transport .btn{flex:1 1 auto;padding:11px 12px;font-size:.9rem}
+
+  .pads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pad{
+    text-align:left;border-radius:14px;border:1px solid var(--line);padding:13px 14px;min-height:64px;
+    background:rgba(255,255,255,.03);color:var(--ink);transition:border-color .15s,background .15s,box-shadow .15s;
+  }
+  .pad .n{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--faint);letter-spacing:.15em}
+  .pad .t{display:block;font-size:1.02rem;font-weight:700;margin-top:2px}
+  .pad .d{display:block;font-size:.8rem;color:var(--dim);margin-top:2px;line-height:1.35}
+  .pad.active{border-color:var(--amber);background:rgba(255,179,71,.12);box-shadow:0 0 0 1px var(--amber),0 8px 26px rgba(255,138,61,.25)}
+  .pad.active .n{color:var(--amber)}
+  .pad.flash{box-shadow:0 0 0 2px var(--teal),0 0 26px rgba(62,230,196,.5)}
+
+  .steps{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;margin-top:14px}
+  .step{height:12px;border-radius:4px;background:rgba(244,234,216,.12);transition:background .05s}
+  .step.beat{background:rgba(244,234,216,.24)}
+  .step.now{background:var(--amber);box-shadow:0 0 12px rgba(255,179,71,.85)}
+  .step.now.beat{background:var(--pink);box-shadow:0 0 14px rgba(255,93,143,.9)}
+
+  /* tubular bells */
+  .bells{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:2px 2px 0}
+  .bell{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:none;padding:4px 0;min-height:44px;color:var(--dim)}
+  .bell .tube{
+    width:min(22px,100%);border-radius:6px 6px 9px 9px;
+    background:linear-gradient(90deg,#6d5a2e,#e8c97a 35%,#fff3cf 50%,#c9a44e 70%,#5c4a24);
+    box-shadow:inset 0 -8px 12px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.4);
+    transition:filter .1s,box-shadow .35s,transform .1s;transform-origin:top center;
+  }
+  .bell .note{font-family:"IBM Plex Mono",monospace;font-size:.7rem}
+  .bell.target .note{color:var(--teal);font-weight:600}
+  .bell.target .tube{outline:2px solid rgba(62,230,196,.75);outline-offset:2px}
+  .bell.ringing .tube{filter:brightness(1.7);box-shadow:0 0 26px rgba(255,205,110,.95),0 0 60px rgba(255,179,71,.55);transform:rotate(2.2deg)}
+  .bell.ringing .note{color:var(--amber)}
+
+  .meters{display:flex;flex-direction:column;gap:12px}
+  .meter{display:grid;grid-template-columns:104px 1fr 76px;align-items:center;gap:10px;font-size:.86rem}
+  .meter .lab{color:var(--dim);font-weight:600}
+  .meter .val{font-family:"IBM Plex Mono",monospace;text-align:right;color:var(--ink);font-size:.84rem}
+  .bar{height:10px;border-radius:99px;background:rgba(244,234,216,.1);overflow:hidden}
+  .bar i{display:block;height:100%;width:50%;border-radius:99px;transition:width .08s linear}
+  .bar.amber i{background:linear-gradient(90deg,var(--amber2),var(--amber))}
+  .bar.teal i{background:linear-gradient(90deg,#1fae8f,var(--teal))}
+  .bar.pink i{background:linear-gradient(90deg,#d13d6e,var(--pink))}
+
+  .rowline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:.92rem}
+  .rowline:first-of-type{border-top:none;padding-top:2px}
+  .rowline small{display:block;color:var(--dim);font-size:.8rem;margin-top:2px;line-height:1.4}
+  .switch{position:relative;flex:none;width:56px;height:36px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--dim);transition:left .2s,background .2s}
+  .switch[aria-checked="true"]{background:rgba(62,230,196,.25);border-color:rgba(62,230,196,.6)}
+  .switch[aria-checked="true"]::after{left:24px;background:var(--teal)}
+  input[type=range]{accent-color:var(--amber);width:150px;height:36px}
+
+  .guide{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;font-size:.92rem;line-height:1.45}
+  .guide li{display:flex;gap:10px}
+  .guide .hand{flex:none;font-family:"IBM Plex Mono",monospace;font-size:.72rem;font-weight:600;letter-spacing:.08em;padding:3px 8px;border-radius:99px;height:fit-content;margin-top:1px}
+  .guide .hand.l{color:#2a1503;background:var(--amber)}
+  .guide .hand.r{color:#04241c;background:var(--teal)}
+  .guide b{color:var(--ink)} .guide span{color:var(--dim)}
+  footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;text-align:center;color:var(--faint);font-size:.82rem;line-height:1.6}
+  footer kbd{font-family:"IBM Plex Mono",monospace;background:rgba(244,234,216,.1);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.76rem}
+  .stage:has(.start-overlay:not([hidden])) .chip,
+  .stage:has(.start-overlay:not([hidden])) .status{display:none}
+  @media (max-width:640px){
+    .stage{aspect-ratio:1/1.08}
+    .start-overlay{gap:12px;padding:20px 18px;background:rgba(14,9,20,.62)}
+    .start-overlay p{font-size:.95rem;line-height:1.5}
+    .chip{font-size:.7rem;padding:6px 10px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class="sign">CHAY'S <span class="teal">LOUNGE</span></h1>
+  <p class="tagline">Hand-tracking gesture synth · <b>techno beats</b> + <b>tubular bells</b></p>
+</header>
+
+<main>
+  <!-- ================= STAGE ================= -->
+  <section class="stage" id="stage" aria-label="Camera stage. Drag on the left half to work the filter, right half for bell pitch and tempo.">
+    <video id="cam" playsinline muted></video>
+    <canvas id="overlay"></canvas>
+    <div class="vignette"></div>
+    <div class="chip left" id="chipL"><span class="who">LEFT HAND</span><br><span class="what" id="chipLWhat">filter · beats · patterns</span></div>
+    <div class="chip right" id="chipR"><span class="who">RIGHT HAND</span><br><span class="what" id="chipRWhat">bell pitch · tempo · strike</span></div>
+    <div class="status" id="status">Step up to the lounge floor.</div>
+
+    <div class="start-overlay" id="startOverlay">
+      <p>Raise your hands and conduct the room. <b>Left hand</b> works the filter, beats and patterns. <b>Right hand</b> aims the tubular bells and strikes them.</p>
+      <div class="start-btns">
+        <button class="btn primary" id="startCam">Start with camera</button>
+        <button class="btn" id="startTouch">Start with touch / mouse</button>
+      </div>
+      <p style="font-size:.86rem;color:var(--dim)">Camera is used only to track your hands in this page. Sound starts on tap — headphones recommended.</p>
+    </div>
+  </section>
+
+  <!-- ================= DECK ================= -->
+  <div class="deck">
+    <section class="card">
+      <h2>Transport</h2>
+      <div class="transport">
+        <button class="btn primary" id="playBtn" aria-pressed="false">▶ Beats</button>
+        <button class="btn" id="bellBtn">🔔 Strike bell</button>
+        <button class="btn" id="camBtn" aria-pressed="false">Camera</button>
+        <button class="btn" id="muteBtn" aria-pressed="false">Mute</button>
+      </div>
+      <div class="steps" id="steps" aria-hidden="true"></div>
+    </section>
+
+    <section class="card">
+      <h2>Techno patterns — left-hand fingers 1–4</h2>
+      <div class="pads" id="pads"></div>
+    </section>
+
+    <section class="card">
+      <h2>Tubular bells — tap a tube, or strike with your right hand</h2>
+      <div class="bells" id="bells"></div>
+    </section>
+
+    <section class="card">
+      <h2>Your hands, live</h2>
+      <div class="meters">
+        <div class="meter"><span class="lab">Filter</span><div class="bar amber"><i id="mFilter"></i></div><span class="val" id="vFilter">— Hz</span></div>
+        <div class="meter"><span class="lab">Tempo</span><div class="bar pink"><i id="mTempo"></i></div><span class="val" id="vTempo">126 BPM</span></div>
+        <div class="meter"><span class="lab">Bell pitch</span><div class="bar teal"><i id="mPitch"></i></div><span class="val" id="vPitch">A4</span></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="rowline">
+          <div>Bell accompaniment<small>A bell line plays over the beat on its own. Your strikes land on top.</small></div>
+          <button class="switch" id="accompSwitch" role="switch" aria-checked="true" aria-label="Bell accompaniment"></button>
+        </div>
+        <div class="rowline">
+          <div>Volume</div>
+          <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Gesture guide</h2>
+      <ul class="guide">
+        <li><span class="hand l">LEFT</span><span><b>Raise / lower</b> — filter cutoff, muffled to bright</span></li>
+        <li><span class="hand l">LEFT</span><span><b>Hold up 1–4 fingers</b> — switch techno pattern</span></li>
+        <li><span class="hand l">LEFT</span><span><b>Fist</b> — stop the beats · <b>open palm</b> — bring them back</span></li>
+        <li><span class="hand r">RIGHT</span><span><b>Raise / lower</b> — aim the bell pitch (higher hand, higher bell)</span></li>
+        <li><span class="hand r">RIGHT</span><span><b>Slide left / right</b> — tempo, 112–140 BPM</span></li>
+        <li><span class="hand r">RIGHT</span><span><b>Open palm</b> or <b>pinch</b> thumb to index — strike the bell</span></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  No camera? Drag on the stage — left half is your left hand, right half your right. Tap the right half to strike a bell.<br>
+  Keys: <kbd>Space</kbd> beats · <kbd>B</kbd> bell · <kbd>1</kbd>–<kbd>4</kbd> patterns · <kbd>↑</kbd><kbd>↓</kbd> bell pitch
+</footer>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var lerp=function(a,b,t){return a+(b-a)*t};
+
+/* ============================== DATA ============================== */
+var BELLS=[
+  {name:"D4",f:293.66},{name:"F4",f:349.23},{name:"G4",f:392.00},
+  {name:"A4",f:440.00},{name:"C5",f:523.25},{name:"D5",f:587.33},
+  {name:"F5",f:698.46},{name:"G5",f:783.99},{name:"A5",f:880.00}
+];
+/* steps: 16 chars, x = hit. bass: semitones above A1, . = rest */
+var PATTERNS=[
+  {name:"Warehouse", desc:"Four-on-the-floor, offbeat bass", swing:0,
+   kick:"x...x...x...x...", hat:"..x...x...x...x.", open:"..............x.", clap:"....x.......x...",
+   bass:"..0...0...0...0.", acid:false},
+  {name:"Acid Drive", desc:"Squelchy 303-style bassline", swing:0,
+   kick:"x...x...x...x...", hat:"x.x.x.x.x.x.x.x.", open:"..............x.", clap:"....x.......x...",
+   bass:"0.0.300.0.0.530.", acid:true},
+  {name:"Deep Lounge", desc:"Swung, spacious, late-night", swing:0.16,
+   kick:"x.....x...x.....", hat:"..x...x...x...x.", open:".......x........", clap:"....x.......x...",
+   bass:"0......3..5.....", acid:false},
+  {name:"Breaks & Bells", desc:"Syncopated kick, busy hats", swing:0.06,
+   kick:"x.....x...x..x..", hat:"x.xxx.xxx.xxx.x.", open:"..........x.....", clap:"....x..x....x...",
+   bass:"0.....0.3...5.3.", acid:false}
+];
+/* bell accompaniment: step -> scale degree offset from D, per 2-bar cycle */
+var ACCOMP=[{0:3,6:4,10:5,14:4},{0:3,4:2,10:1,14:0}];
+
+/* ============================== STATE ============================== */
+var S={
+  started:false, playing:false, muted:false, accomp:true,
+  pattern:0, bpm:126, filterNorm:0.72, bellIdx:3,
+  cameraOn:false, cameraStarting:false
+};
+var hands={
+  left:{present:false,x:.25,y:.45,gesture:"—",fingers:0,prevGesture:"",candidate:-1,candidateSince:0,virtual:false},
+  right:{present:false,x:.75,y:.45,gesture:"—",fingers:0,prevGesture:"",virtual:false}
+};
+var lastBellStrike=0;
+
+/* ============================== AUDIO ============================== */
+var AC=null, master, musicBus, musicFilter, bellBus, noiseBuf, delayNode;
+function initAudio(){
+  if(AC){ if(AC.state==="suspended") AC.resume(); return; }
+  var Ctx=window.AudioContext||window.webkitAudioContext;
+  AC=new Ctx();
+  var comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-14; comp.ratio.value=6;
+  comp.connect(AC.destination);
+  master=AC.createGain(); master.gain.value=($("vol").value/100)*0.9;
+  master.connect(comp);
+
+  musicFilter=AC.createBiquadFilter(); musicFilter.type="lowpass";
+  musicFilter.Q.value=6; musicFilter.connect(master);
+  musicBus=AC.createGain(); musicBus.gain.value=0.95; musicBus.connect(musicFilter);
+  applyFilter(0);
+
+  /* dotted-eighth echo off the music bus */
+  delayNode=AC.createDelay(1); delayNode.delayTime.value=60/S.bpm*0.75;
+  var fb=AC.createGain(); fb.gain.value=0.34;
+  var dFilt=AC.createBiquadFilter(); dFilt.type="lowpass"; dFilt.frequency.value=2400;
+  var dOut=AC.createGain(); dOut.gain.value=0.14;
+  musicBus.connect(delayNode); delayNode.connect(dFilt); dFilt.connect(fb); fb.connect(delayNode);
+  dFilt.connect(dOut); dOut.connect(master);
+
+  bellBus=AC.createGain(); bellBus.gain.value=0.9; bellBus.connect(master);
+  /* generated hall reverb for the bells */
+  var verb=AC.createConvolver(); verb.buffer=impulse(3.2,2.6);
+  var vOut=AC.createGain(); vOut.gain.value=0.55;
+  bellBus.connect(verb); verb.connect(vOut); vOut.connect(master);
+
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*1.2,AC.sampleRate);
+  var d=noiseBuf.getChannelData(0);
+  for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+}
+function impulse(dur,decay){
+  var len=Math.floor(AC.sampleRate*dur), buf=AC.createBuffer(2,len,AC.sampleRate);
+  for(var ch=0;ch<2;ch++){var d=buf.getChannelData(ch);
+    for(var i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}
+  return buf;
+}
+function applyFilter(t){
+  if(!AC) return;
+  var hz=240*Math.pow(36,S.filterNorm); /* 240 Hz .. ~8.6 kHz */
+  musicFilter.frequency.setTargetAtTime(hz,AC.currentTime,t||0.03);
+  musicFilter.Q.setTargetAtTime(2+S.filterNorm*9,AC.currentTime,0.05);
+}
+function env(g,t,peak,dec){
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(peak,0.0002),t+0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+}
+function kick(t){
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(160,t);
+  o.frequency.exponentialRampToValueAtTime(44,t+0.11);
+  env(g,t,1.0,0.34);
+  o.connect(g); g.connect(musicBus); o.start(t); o.stop(t+0.4);
+  var n=AC.createBufferSource(); n.buffer=noiseBuf;
+  var nf=AC.createBiquadFilter(); nf.type="highpass"; nf.frequency.value=3500;
+  var ng=AC.createGain(); env(ng,t,0.16,0.03);
+  n.connect(nf); nf.connect(ng); ng.connect(musicBus); n.start(t); n.stop(t+0.05);
+}
+function hat(t,open,vel){
+  var n=AC.createBufferSource(); n.buffer=noiseBuf;
+  n.playbackRate.value=1.4;
+  var f=AC.createBiquadFilter(); f.type="highpass"; f.frequency.value=7800;
+  var g=AC.createGain(); env(g,t,vel,open?0.42:0.055);
+  n.connect(f); f.connect(g); g.connect(musicBus);
+  n.start(t,Math.random()*0.4); n.stop(t+(open?0.5:0.09));
+}
+function clap(t){
+  for(var i=0;i<3;i++){
+    var n=AC.createBufferSource(); n.buffer=noiseBuf;
+    var f=AC.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1500; f.Q.value=1.6;
+    var g=AC.createGain(); env(g,t+i*0.012,0.34,i===2?0.28:0.05);
+    n.connect(f); f.connect(g); g.connect(musicBus);
+    n.start(t+i*0.012,Math.random()*0.4); n.stop(t+i*0.012+0.35);
+  }
+}
+function bassNote(t,semi,acid,stepDur){
+  var freq=55*Math.pow(2,semi/12);
+  var o=AC.createOscillator(); o.type=acid?"sawtooth":"square"; o.frequency.value=freq;
+  var sub=AC.createOscillator(); sub.type="sine"; sub.frequency.value=freq;
+  var f=AC.createBiquadFilter(); f.type="lowpass"; f.Q.value=acid?14:4;
+  var cutoff=acid? 500+4200*S.filterNorm : 300+1500*S.filterNorm;
+  f.frequency.setValueAtTime(cutoff,t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(160,cutoff*0.22),t+stepDur*0.9);
+  var g=AC.createGain(), sg=AC.createGain(); sg.gain.value=0.5;
+  env(g,t,acid?0.34:0.42,stepDur*(acid?0.95:1.5));
+  o.connect(f); sub.connect(sg); sg.connect(f); f.connect(g); g.connect(musicBus);
+  o.start(t); sub.start(t); o.stop(t+stepDur*1.7); sub.stop(t+stepDur*1.7);
+}
+/* Tubular bell: inharmonic partials, long shimmering decay */
+var BELL_PARTIALS=[
+  {r:0.5,g:0.35,d:4.5},{r:1.0,g:1.0,d:5.5},{r:2.74,g:0.55,d:3.4},
+  {r:5.43,g:0.32,d:1.9},{r:8.21,g:0.16,d:1.1},{r:11.9,g:0.07,d:0.6}
+];
+function strikeBell(idx,vel,when){
+  if(!AC) return;
+  var t=(when!==undefined)?when:AC.currentTime;
+  var f0=BELLS[idx].f;
+  BELL_PARTIALS.forEach(function(p){
+    var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f0*p.r;
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vel*0.24*p.g),t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+p.d);
+    o.connect(g); g.connect(bellBus); o.start(t); o.stop(t+p.d+0.1);
+  });
+  /* mallet strike noise */
+  var n=AC.createBufferSource(); n.buffer=noiseBuf;
+  var nf=AC.createBiquadFilter(); nf.type="bandpass"; nf.frequency.value=f0*4; nf.Q.value=2;
+  var ng=AC.createGain(); env(ng,t,vel*0.12,0.05);
+  n.connect(nf); nf.connect(ng); ng.connect(bellBus); n.start(t); n.stop(t+0.08);
+  flashBell(idx,Math.max(0,(t-AC.currentTime)*1000));
+}
+
+/* ============================== SEQUENCER ============================== */
+var step=0, bar=0, nextStepTime=0, schedTimer=null, drawQueue=[];
+function scheduleStep(s,t){
+  var P=PATTERNS[S.pattern], stepDur=60/S.bpm/4;
+  var tt=t+(s%2===1? stepDur*P.swing : 0);
+  if(P.kick[s]==="x") kick(tt);
+  if(P.hat[s]==="x") hat(tt,false,s%4===2?0.20:0.13);
+  if(P.open[s]==="x") hat(tt,true,0.20);
+  if(P.clap[s]==="x") clap(tt);
+  var b=P.bass[s];
+  if(b!=="."&&b!==undefined) bassNote(tt,parseInt(b,10),P.acid,stepDur);
+  if(S.accomp){
+    var deg=ACCOMP[bar%2][s];
+    if(deg!==undefined) strikeBell(deg,0.5,tt);
+  }
+  drawQueue.push({step:s,time:t});
+}
+function scheduler(){
+  while(nextStepTime<AC.currentTime+0.14){
+    scheduleStep(step,nextStepTime);
+    nextStepTime+=60/S.bpm/4;
+    step++; if(step>=16){step=0;bar++;}
+  }
+}
+function setPlaying(on){
+  if(!AC) return;
+  S.playing=on;
+  var btn=$("playBtn");
+  btn.textContent=on?"❚❚ Beats":"▶ Beats";
+  btn.setAttribute("aria-pressed",on?"true":"false");
+  if(on){
+    step=0; bar=0; drawQueue.length=0;
+    nextStepTime=AC.currentTime+0.06;
+    if(schedTimer) clearInterval(schedTimer);
+    schedTimer=setInterval(scheduler,25); scheduler();
+    setStatus(PATTERNS[S.pattern].name+" — "+Math.round(S.bpm)+" BPM. Conduct away.");
+  }else{
+    if(schedTimer) clearInterval(schedTimer); schedTimer=null;
+    drawQueue.length=0; paintStep(-1);
+    setStatus("Beats stopped. Open your left palm to bring them back.");
+  }
+}
+
+/* ============================== UI BUILD ============================== */
+var stepEls=[],padEls=[],bellEls=[];
+(function buildUI(){
+  var steps=$("steps");
+  for(var i=0;i<16;i++){var d=document.createElement("div");
+    d.className="step"+(i%4===0?" beat":""); steps.appendChild(d); stepEls.push(d);}
+  var pads=$("pads");
+  PATTERNS.forEach(function(p,i){
+    var b=document.createElement("button"); b.className="pad"+(i===0?" active":"");
+    b.innerHTML='<span class="n">PATTERN '+(i+1)+'</span><span class="t">'+p.name+'</span><span class="d">'+p.desc+'</span>';
+    b.addEventListener("click",function(){ensureStarted();selectPattern(i,true);});
+    pads.appendChild(b); padEls.push(b);
+  });
+  var bells=$("bells");
+  BELLS.forEach(function(bell,i){
+    var b=document.createElement("button"); b.className="bell"; b.setAttribute("aria-label","Strike bell "+bell.name);
+    var h=Math.round(150-i*11);
+    b.innerHTML='<span class="tube" style="height:'+h+'px"></span><span class="note">'+bell.name+'</span>';
+    b.addEventListener("click",function(){ensureStarted();S.bellIdx=i;strikeBell(i,0.95);});
+    bells.appendChild(b); bellEls.push(b);
+  });
+})();
+function paintStep(s){
+  stepEls.forEach(function(el,i){el.classList.toggle("now",i===s);});
+}
+var bellFlashTimers={};
+function flashBell(idx,delayMs){
+  setTimeout(function(){
+    var el=bellEls[idx]; if(!el) return;
+    el.classList.add("ringing");
+    clearTimeout(bellFlashTimers[idx]);
+    bellFlashTimers[idx]=setTimeout(function(){el.classList.remove("ringing");},650);
+  },delayMs||0);
+}
+function selectPattern(i,announce){
+  if(i===S.pattern){ if(announce) setStatus(PATTERNS[i].name+" is already playing."); return; }
+  S.pattern=i;
+  padEls.forEach(function(el,j){
+    el.classList.toggle("active",j===i);
+    if(j===i){el.classList.add("flash");setTimeout(function(){el.classList.remove("flash");},420);}
+  });
+  setStatus("Pattern "+(i+1)+": "+PATTERNS[i].name+" — "+PATTERNS[i].desc+".");
+}
+var statusTimer=null;
+function setStatus(msg){
+  $("status").textContent=msg;
+  clearTimeout(statusTimer);
+  statusTimer=setTimeout(function(){
+    $("status").textContent=S.cameraOn?"Hands up — left works the beat, right strikes the bells."
+      :(S.started?"Drag the stage: left half filter, right half bells. Tap right half to strike.":"Step up to the lounge floor.");
+  },4200);
+}
+
+/* meters + chips, refreshed in rAF */
+function refreshMeters(){
+  $("mFilter").style.width=Math.round(S.filterNorm*100)+"%";
+  $("vFilter").textContent=Math.round(240*Math.pow(36,S.filterNorm))+" Hz";
+  $("mTempo").style.width=Math.round((S.bpm-112)/28*100)+"%";
+  $("vTempo").textContent=Math.round(S.bpm)+" BPM";
+  $("mPitch").style.width=Math.round(S.bellIdx/(BELLS.length-1)*100)+"%";
+  $("vPitch").textContent=BELLS[S.bellIdx].name;
+  bellEls.forEach(function(el,i){el.classList.toggle("target",i===S.bellIdx);});
+  [["left","chipL","chipLWhat"],["right","chipR","chipRWhat"]].forEach(function(cfg){
+    var h=hands[cfg[0]];
+    $(cfg[1]).classList.toggle("live",h.present);
+    if(h.present) $(cfg[2]).textContent=h.gesture;
+  });
+  if(!hands.left.present) $("chipLWhat").textContent="filter · beats · patterns";
+  if(!hands.right.present) $("chipRWhat").textContent="bell pitch · tempo · strike";
+}
+
+/* ============================== GESTURE LOGIC ============================== */
+function manualBellStrike(vel){
+  var now=performance.now();
+  if(now-lastBellStrike<420) return;
+  lastBellStrike=now;
+  strikeBell(S.bellIdx,vel);
+  setStatus("🔔 "+BELLS[S.bellIdx].name+" — struck.");
+}
+function onGesture(side,g,fingers){
+  var h=hands[side];
+  var edge=(g!==h.prevGesture);
+  if(side==="left"){
+    if(edge&&g==="fist"&&S.playing) setPlaying(false);
+    if(edge&&g==="open palm"&&!S.playing&&S.started) setPlaying(true);
+    /* finger-count pattern select, must hold steady */
+    if(fingers>=1&&fingers<=4){
+      if(h.candidate!==fingers){h.candidate=fingers;h.candidateSince=performance.now();}
+      else if(performance.now()-h.candidateSince>380&&S.pattern!==fingers-1){
+        selectPattern(fingers-1,true); h.candidate=-1;
+      }
+    }else h.candidate=-1;
+  }else{
+    if(edge&&g==="open palm") manualBellStrike(0.95);
+    if(edge&&g==="pinch") manualBellStrike(0.65);
+  }
+  h.prevGesture=g;
+}
+function applyHandContinuous(side,x,y){
+  var h=hands[side]; h.x=x; h.y=y; h.present=true;
+  if(side==="left"){
+    S.filterNorm=clamp((0.92-y)/0.84,0,1);
+    applyFilter(0.04);
+  }else{
+    S.bellIdx=clamp(Math.round((0.92-y)/0.84*(BELLS.length-1)),0,BELLS.length-1);
+    S.bpm=lerp(112,140,clamp((x-0.38)/0.57,0,1));
+    if(delayNode) delayNode.delayTime.setTargetAtTime(60/S.bpm*0.75,AC?AC.currentTime:0,0.1);
+  }
+}
+
+/* ============================== HAND TRACKING ============================== */
+var video=$("cam"), stage=$("stage"), canvas=$("overlay"), ctx2d=canvas.getContext("2d");
+var mpHands=null, camStream=null, sending=false, camLoopOn=false;
+var latestLandmarks=[]; /* [{side, points:[{x,y}...]}] in screen coords */
+
+var CONNECTIONS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
+function analyzeHand(lm){
+  var wrist=lm[0];
+  var tips=[8,12,16,20],pips=[6,10,14,18],count=0;
+  for(var i=0;i<4;i++)
+    if(dist(lm[tips[i]],wrist)>dist(lm[pips[i]],wrist)*1.12) count++;
+  var handSize=Math.max(0.001,dist(wrist,lm[9]));
+  var pinch=dist(lm[4],lm[8])/handSize<0.34;
+  var g=pinch?"pinch":count===0?"fist":count===4?"open palm":count+(count===1?" finger":" fingers");
+  return {fingers:count,gesture:g};
+}
+function onResults(res){
+  latestLandmarks=[];
+  var seen={left:false,right:false};
+  if(res.multiHandLandmarks){
+    res.multiHandLandmarks.forEach(function(lm,i){
+      /* raw front-camera image: model label is the mirror of the anatomical hand */
+      var label=(res.multiHandedness&&res.multiHandedness[i])?res.multiHandedness[i].label:"";
+      var side=label==="Left"?"right":label==="Right"?"left":null;
+      var cx=1-lm[9].x; /* mirrored screen x of middle knuckle */
+      if(!side||seen[side]) side=(cx<0.5&&!seen.left)?"left":(!seen.right?"right":"left");
+      if(seen[side]) return;
+      seen[side]=true;
+      var a=analyzeHand(lm);
+      var h=hands[side]; h.virtual=false; h.fingers=a.fingers; h.gesture=a.gesture;
+      applyHandContinuous(side,cx,lm[9].y);
+      onGesture(side,a.gesture,a.fingers);
+      latestLandmarks.push({side:side,points:lm.map(function(p){return{x:1-p.x,y:p.y};})});
+    });
+  }
+  ["left","right"].forEach(function(side){
+    if(!seen[side]&&!hands[side].virtual){
+      hands[side].present=false; hands[side].prevGesture=""; hands[side].candidate=-1;
+    }
+  });
+}
+function loadScript(src){
+  return new Promise(function(resolve,reject){
+    var s=document.createElement("script"); s.src=src;
+    s.onload=resolve; s.onerror=function(){reject(new Error("load failed: "+src));};
+    document.head.appendChild(s);
+  });
+}
+var MP_VER="0.4.1675469240";
+function startCamera(){
+  if(S.cameraOn||S.cameraStarting) return Promise.resolve(true);
+  S.cameraStarting=true; setStatus("Warming up the hand tracker…");
+  var ready=mpHands?Promise.resolve():
+    loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/hands@"+MP_VER+"/hands.js").then(function(){
+      if(typeof Hands==="undefined") throw new Error("Hands unavailable");
+      mpHands=new Hands({locateFile:function(f){
+        return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@"+MP_VER+"/"+f;}});
+      mpHands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:0.55,minTrackingConfidence:0.5});
+      mpHands.onResults(onResults);
+    });
+  return ready.then(function(){
+    return navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user",width:{ideal:1280},height:{ideal:960}},audio:false});
+  }).then(function(stream){
+    camStream=stream; video.srcObject=stream;
+    return video.play();
+  }).then(function(){
+    S.cameraOn=true; S.cameraStarting=false;
+    stage.classList.add("cam-on");
+    $("camBtn").setAttribute("aria-pressed","true"); $("camBtn").textContent="Camera on";
+    setStatus("Camera live — raise both hands into frame.");
+    if(!camLoopOn){camLoopOn=true;requestAnimationFrame(camLoop);}
+    return true;
+  }).catch(function(err){
+    S.cameraStarting=false;
+    setStatus("Camera unavailable ("+(err&&err.name?err.name:"blocked")+"). Touch / mouse mode it is — drag the stage.");
+    return false;
+  });
+}
+function stopCamera(){
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop();});camStream=null;}
+  video.srcObject=null; S.cameraOn=false; latestLandmarks=[];
+  stage.classList.remove("cam-on");
+  $("camBtn").setAttribute("aria-pressed","false"); $("camBtn").textContent="Camera";
+  ["left","right"].forEach(function(s){if(!hands[s].virtual)hands[s].present=false;});
+  setStatus("Camera off. Drag the stage to play.");
+}
+function camLoop(){
+  if(!S.cameraOn){camLoopOn=false;return;}
+  if(video.readyState>=2&&!sending&&mpHands){
+    sending=true;
+    mpHands.send({image:video}).then(function(){sending=false;},
+      function(){sending=false;});
+  }
+  requestAnimationFrame(camLoop);
+}
+
+/* ============================== OVERLAY DRAWING ============================== */
+function sizeCanvas(){
+  var r=stage.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
+}
+window.addEventListener("resize",sizeCanvas);
+function drawOverlay(){
+  var W=canvas.width,H=canvas.height;
+  if(!W) return;
+  ctx2d.clearRect(0,0,W,H);
+  if(!S.started) return;
+  /* zone guides */
+  ctx2d.save();
+  ctx2d.strokeStyle="rgba(244,234,216,0.13)"; ctx2d.setLineDash([6,8]); ctx2d.lineWidth=1.5;
+  ctx2d.beginPath(); ctx2d.moveTo(W/2,H*0.08); ctx2d.lineTo(W/2,H*0.92); ctx2d.stroke();
+  ctx2d.setLineDash([]);
+  ctx2d.font="600 "+Math.max(11,H*0.028)+"px 'IBM Plex Mono',monospace";
+  ctx2d.fillStyle="rgba(255,179,71,0.55)"; ctx2d.textAlign="left";
+  ctx2d.fillText("FILTER ↑",W*0.03,H*0.94);
+  ctx2d.fillStyle="rgba(62,230,196,0.55)"; ctx2d.textAlign="right";
+  ctx2d.fillText("↑ BELL PITCH · TEMPO →",W*0.97,H*0.94);
+  ctx2d.restore();
+
+  latestLandmarks.forEach(function(hand){
+    var color=hand.side==="left"?"255,179,71":"62,230,196";
+    ctx2d.save();
+    ctx2d.strokeStyle="rgba("+color+",0.9)"; ctx2d.lineWidth=Math.max(2,H*0.006);
+    ctx2d.shadowColor="rgba("+color+",0.8)"; ctx2d.shadowBlur=12;
+    CONNECTIONS.forEach(function(c){
+      var a=hand.points[c[0]],b=hand.points[c[1]];
+      ctx2d.beginPath(); ctx2d.moveTo(a.x*W,a.y*H); ctx2d.lineTo(b.x*W,b.y*H); ctx2d.stroke();
+    });
+    ctx2d.fillStyle="rgba(255,246,230,0.95)";
+    hand.points.forEach(function(p){
+      ctx2d.beginPath(); ctx2d.arc(p.x*W,p.y*H,Math.max(2.5,H*0.007),0,Math.PI*2); ctx2d.fill();
+    });
+    ctx2d.restore();
+  });
+  /* virtual (touch/mouse) hands */
+  ["left","right"].forEach(function(side){
+    var h=hands[side];
+    if(!h.present||!h.virtual) return;
+    var color=side==="left"?"255,179,71":"62,230,196";
+    var x=h.x*W,y=h.y*H,r=H*0.055;
+    ctx2d.save();
+    ctx2d.strokeStyle="rgba("+color+",0.95)"; ctx2d.lineWidth=3;
+    ctx2d.shadowColor="rgba("+color+",0.9)"; ctx2d.shadowBlur=16;
+    ctx2d.beginPath(); ctx2d.arc(x,y,r,0,Math.PI*2); ctx2d.stroke();
+    ctx2d.beginPath(); ctx2d.arc(x,y,4,0,Math.PI*2);
+    ctx2d.fillStyle="rgba(255,246,230,1)"; ctx2d.fill();
+    ctx2d.restore();
+  });
+}
+
+/* ============================== POINTER FALLBACK ============================== */
+var pointers={};
+function stagePos(e){
+  var r=stage.getBoundingClientRect();
+  return {x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)};
+}
+stage.addEventListener("pointerdown",function(e){
+  if(e.target.closest("button")) return;
+  ensureStarted();
+  var p=stagePos(e), side=p.x<0.5?"left":"right";
+  pointers[e.pointerId]={side:side,t:performance.now(),x:p.x,y:p.y,moved:0};
+  try{stage.setPointerCapture(e.pointerId);}catch(_){}
+  if(!S.cameraOn){
+    var h=hands[side]; h.virtual=true; h.gesture=side==="left"?"dragging filter":"aiming bell";
+    applyHandContinuous(side,p.x,p.y);
+  }
+});
+stage.addEventListener("pointermove",function(e){
+  var rec=pointers[e.pointerId];
+  if(S.cameraOn) return;
+  var p=stagePos(e);
+  if(rec){
+    rec.moved+=Math.abs(p.x-rec.x)+Math.abs(p.y-rec.y); rec.x=p.x; rec.y=p.y;
+    var h=hands[rec.side]; h.virtual=true;
+    applyHandContinuous(rec.side,p.x,p.y);
+  }else if(e.pointerType==="mouse"&&S.started){
+    /* hovering mouse steers whichever half it's in */
+    var side=p.x<0.5?"left":"right", other=side==="left"?"right":"left";
+    hands[other].present=hands[other].virtual?false:hands[other].present;
+    var hh=hands[side]; hh.virtual=true;
+    hh.gesture=side==="left"?"steering filter":"aiming bell";
+    applyHandContinuous(side,p.x,p.y);
+  }
+});
+function pointerEnd(e){
+  var rec=pointers[e.pointerId]; delete pointers[e.pointerId];
+  if(!rec||S.cameraOn) return;
+  var quick=performance.now()-rec.t<280&&rec.moved<0.03;
+  if(quick&&rec.side==="right") manualBellStrike(0.9);
+  if(quick&&rec.side==="left"&&S.started) setPlaying(!S.playing);
+  if(e.pointerType!=="mouse") hands[rec.side].present=false;
+}
+stage.addEventListener("pointerup",pointerEnd);
+stage.addEventListener("pointercancel",pointerEnd);
+
+/* ============================== CONTROLS ============================== */
+function ensureStarted(){
+  if(!S.started){
+    S.started=true; initAudio();
+    $("startOverlay").hidden=true;
+    if(!S.playing) setPlaying(true);
+  }else if(AC&&AC.state==="suspended") AC.resume();
+}
+$("startCam").addEventListener("click",function(){
+  ensureStarted();
+  startCamera();
+});
+$("startTouch").addEventListener("click",function(){
+  ensureStarted();
+  setStatus("Touch mode — drag left half for filter, right half for bells. Tap right to strike.");
+});
+$("playBtn").addEventListener("click",function(){ensureStarted();setPlaying(!S.playing);});
+$("bellBtn").addEventListener("click",function(){ensureStarted();manualBellStrike(0.95);});
+$("camBtn").addEventListener("click",function(){
+  ensureStarted();
+  if(S.cameraOn) stopCamera(); else startCamera();
+});
+$("muteBtn").addEventListener("click",function(){
+  ensureStarted();
+  S.muted=!S.muted;
+  if(master) master.gain.setTargetAtTime(S.muted?0:($("vol").value/100)*0.9,AC.currentTime,0.03);
+  $("muteBtn").textContent=S.muted?"Unmute":"Mute";
+  $("muteBtn").setAttribute("aria-pressed",S.muted?"true":"false");
+});
+$("accompSwitch").addEventListener("click",function(){
+  S.accomp=!S.accomp;
+  this.setAttribute("aria-checked",S.accomp?"true":"false");
+  setStatus(S.accomp?"Bell accompaniment on — a line over the beat.":"Bell accompaniment off — bells are yours alone.");
+});
+$("vol").addEventListener("input",function(){
+  if(master&&!S.muted) master.gain.setTargetAtTime((this.value/100)*0.9,AC.currentTime,0.03);
+});
+document.addEventListener("keydown",function(e){
+  if(e.repeat) return;
+  var k=e.key.toLowerCase();
+  if(k===" "){e.preventDefault();ensureStarted();setPlaying(!S.playing);}
+  else if(k==="b"){ensureStarted();manualBellStrike(0.95);}
+  else if(k>="1"&&k<="4"){ensureStarted();selectPattern(parseInt(k,10)-1,true);}
+  else if(k==="arrowup"){e.preventDefault();S.bellIdx=clamp(S.bellIdx+1,0,BELLS.length-1);}
+  else if(k==="arrowdown"){e.preventDefault();S.bellIdx=clamp(S.bellIdx-1,0,BELLS.length-1);}
+});
+
+/* ============================== MAIN LOOP ============================== */
+function frame(){
+  if(AC&&S.playing){
+    while(drawQueue.length&&drawQueue[0].time<=AC.currentTime){
+      paintStep(drawQueue.shift().step);
+    }
+  }
+  drawOverlay();
+  refreshMeters();
+  requestAnimationFrame(frame);
+}
+sizeCanvas();
+refreshMeters();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
