@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Starling Murmuration</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: #000; color: #fff;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #stage {
+    position: fixed; inset: 0;
+    width: 100%; height: 100dvh;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .overlay {
+    position: fixed; z-index: 2;
+    pointer-events: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  #title {
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    left: 18px;
+    font-size: 13px; font-weight: 300;
+    letter-spacing: .34em; text-transform: lowercase;
+    color: rgba(255,255,255,.42);
+  }
+  #hint {
+    left: 0; right: 0;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 138px);
+    text-align: center;
+    font-size: 14px; font-weight: 300; letter-spacing: .12em;
+    color: rgba(255,255,255,.55);
+    transition: opacity 1.6s ease;
+  }
+  #hint.gone { opacity: 0; }
+  #controls {
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: 10px;
+    display: flex; gap: 6px;
+    pointer-events: none;
+  }
+  #controls button {
+    pointer-events: auto;
+    min-width: 40px; min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 999px;
+    background: rgba(0,0,0,.35);
+    color: rgba(255,255,255,.65);
+    font: inherit; font-size: 14px; font-weight: 300;
+    cursor: pointer;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  #controls button:active { background: rgba(255,255,255,.14); color: #fff; }
+  #sliders {
+    left: 50%; transform: translateX(-50%);
+    width: min(560px, calc(100% - 32px));
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 14px);
+    padding: 4px 16px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 18px;
+    background: rgba(0,0,0,.38);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    pointer-events: auto;
+  }
+  .slider-row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 44px;
+    font-size: 11px; font-weight: 300; letter-spacing: .18em;
+    color: rgba(255,255,255,.55);
+  }
+  .slider-row .name { width: 64px; flex: none; white-space: nowrap; }
+  .slider-row .val {
+    width: 44px; flex: none; text-align: right;
+    letter-spacing: .08em; color: rgba(255,255,255,.75);
+    font-variant-numeric: tabular-nums;
+  }
+  .slider-row input[type="range"] {
+    flex: 1; min-width: 0; height: 44px; margin: 0;
+    background: transparent; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+    touch-action: pan-x;
+  }
+  .slider-row input[type="range"]::-webkit-slider-runnable-track {
+    height: 2px; border-radius: 1px; background: rgba(255,255,255,.28);
+  }
+  .slider-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 24px; height: 24px; margin-top: -11px;
+    border: none; border-radius: 50%; background: #fff;
+  }
+  .slider-row input[type="range"]::-moz-range-track {
+    height: 2px; border-radius: 1px; background: rgba(255,255,255,.28);
+  }
+  .slider-row input[type="range"]::-moz-range-thumb {
+    width: 24px; height: 24px; border: none; border-radius: 50%; background: #fff;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="A flock of white dots drifting on black. Touch or move your pointer and the flock parts around it."></canvas>
+
+<div class="overlay" id="title">murmuration</div>
+
+<div class="overlay" id="controls">
+  <button id="pause" type="button" aria-label="Pause">❚❚</button>
+</div>
+
+<div class="overlay" id="hint">touch — the flock will part</div>
+
+<div class="overlay" id="sliders">
+  <label class="slider-row">
+    <span class="name">size</span>
+    <input id="size" type="range" min="0.4" max="2.2" step="0.05" value="1" aria-label="Dot size" />
+    <span class="val" id="sizeVal">1.0×</span>
+  </label>
+  <label class="slider-row">
+    <span class="name">density</span>
+    <input id="density" type="range" min="100" max="3000" step="10" value="1250" aria-label="Dot density" />
+    <span class="val" id="densityVal"></span>
+  </label>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("stage");
+  var ctx = canvas.getContext("2d", { alpha: false });
+  var hint = document.getElementById("hint");
+  var pauseBtn = document.getElementById("pause");
+  var sizeSlider = document.getElementById("size");
+  var densitySlider = document.getElementById("density");
+  var sizeVal = document.getElementById("sizeVal");
+  var densityVal = document.getElementById("densityVal");
+  var sizeScale = 1;   // dot-radius multiplier, driven by the size slider
+
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var speedScale = reduced ? 0.45 : 1;
+
+  var W = 0, H = 0, DPR = 1;
+  var birds = [];
+  var targetCount = 0;
+  var paused = false;
+  var touched = false;
+
+  /* ---------- flock sizing ---------- */
+  function defaultCount() {
+    var area = window.innerWidth * window.innerHeight;
+    // ~1250 on a phone, up to ~2100 on desktop (3x the old density)
+    return Math.round(Math.max(950, Math.min(2100, area / 235)));
+  }
+  targetCount = defaultCount();
+
+  function makeBird(cx, cy, spread) {
+    var a = Math.random() * Math.PI * 2;
+    var r = Math.sqrt(Math.random()) * spread;
+    var x = cx + Math.cos(a) * r * 1.25;
+    var y = cy + Math.sin(a) * r * 0.8;
+    // start swirling tangentially so the cluster is already one organism
+    var va = -0.55 + (Math.random() - 0.5) * 0.9; // shared heading, not an orbit
+    var sp = 1.6 + Math.random() * 1.1;
+    return {
+      x: x, y: y,
+      vx: Math.cos(va) * sp, vy: Math.sin(va) * sp,
+      depth: 0.3 + Math.random() * 0.7,      // 0.3 far … 1 near
+      flee: 0,                                // temporary speed boost when startled
+      phase: Math.random() * Math.PI * 2
+    };
+  }
+
+  function seed() {
+    birds = [];
+    var spread = Math.min(W, H) * 0.38;
+    for (var i = 0; i < targetCount; i++) birds.push(makeBird(W / 2, H * 0.46, spread));
+    updateCount();
+  }
+
+  function setCount(n) {
+    targetCount = Math.max(100, Math.min(3000, n));
+    var c = birds.length < targetCount ? flockCenter() : null;
+    while (birds.length < targetCount) {
+      // newcomers join at the flock's edge, already moving with it
+      var b = makeBird(c.x, c.y, Math.min(W, H) * 0.22);
+      b.vx = c.vx + (Math.random() - 0.5); b.vy = c.vy + (Math.random() - 0.5);
+      birds.push(b);
+    }
+    if (birds.length > targetCount) birds.length = targetCount;
+    updateCount();
+  }
+
+  function updateCount() {
+    densityVal.textContent = birds.length;
+    // keep the slider honest (e.g. after adaptive thinning), but never
+    // fight the user's thumb mid-drag
+    if (document.activeElement !== densitySlider) densitySlider.value = birds.length;
+  }
+
+  function flockCenter() {
+    var x = 0, y = 0, vx = 0, vy = 0, n = birds.length || 1;
+    for (var i = 0; i < birds.length; i++) {
+      x += birds[i].x; y += birds[i].y; vx += birds[i].vx; vy += birds[i].vy;
+    }
+    return { x: x / n, y: y / n, vx: vx / n, vy: vy / n };
+  }
+
+  /* ---------- canvas sizing ---------- */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+    // keep everyone on screen after a rotation
+    for (var i = 0; i < birds.length; i++) {
+      birds[i].x = Math.max(4, Math.min(W - 4, birds[i].x));
+      birds[i].y = Math.max(4, Math.min(H - 4, birds[i].y));
+    }
+  }
+
+  /* ---------- pointers: each touch is a predator ---------- */
+  var pointers = new Map(); // id -> {x, y, px, py, speed, born}
+
+  function pointerPos(e) { return { x: e.clientX, y: e.clientY }; }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    var p = pointerPos(e);
+    pointers.set(e.pointerId, { x: p.x, y: p.y, px: p.x, py: p.y, speed: 0, born: performance.now() });
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (!touched) { touched = true; hint.classList.add("gone"); }
+  });
+
+  canvas.addEventListener("pointermove", function (e) {
+    var p = pointerPos(e);
+    var cur = pointers.get(e.pointerId);
+    if (cur) {
+      cur.px = cur.x; cur.py = cur.y;
+      cur.x = p.x; cur.y = p.y;
+    } else if (e.pointerType === "mouse" && e.buttons === 0) {
+      // desktop hover also parts the flock
+      pointers.set("mouse", { x: p.x, y: p.y, px: p.x, py: p.y, speed: 0, born: performance.now() });
+      if (!touched) { touched = true; hint.classList.add("gone"); }
+    }
+  });
+
+  function releasePointer(e) {
+    pointers.delete(e.pointerId);
+    if (e.pointerType === "mouse") pointers.delete("mouse");
+  }
+  canvas.addEventListener("pointerup", releasePointer);
+  canvas.addEventListener("pointercancel", releasePointer);
+  canvas.addEventListener("pointerleave", function (e) {
+    if (e.pointerType === "mouse") pointers.delete("mouse");
+  });
+  // stop iOS Safari rubber-banding / double-tap zoom over the canvas
+  document.addEventListener("touchmove", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#sliders")) return;
+    e.preventDefault();
+  }, { passive: false });
+  document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+
+  /* ---------- controls ---------- */
+  sizeSlider.addEventListener("input", function () {
+    sizeScale = parseFloat(sizeSlider.value);
+    sizeVal.textContent = sizeScale.toFixed(1) + "×";
+  });
+  densitySlider.addEventListener("input", function () {
+    setCount(parseInt(densitySlider.value, 10));
+  });
+  // slider touches stay in the UI layer — never read as a predator
+  document.getElementById("sliders").addEventListener("pointerdown", function (e) {
+    e.stopPropagation();
+  });
+  pauseBtn.addEventListener("click", function () {
+    paused = !paused;
+    pauseBtn.textContent = paused ? "▶" : "❚❚";
+    pauseBtn.setAttribute("aria-label", paused ? "Resume" : "Pause");
+    if (!paused) { lastT = performance.now(); requestAnimationFrame(frame); }
+  });
+
+  setTimeout(function () { hint.classList.add("gone"); }, 9000);
+
+  /* ---------- simulation ---------- */
+  var CELL = 40;                 // spatial-hash cell ≈ perception radius
+  var PERCEIVE = 40, PERCEIVE2 = PERCEIVE * PERCEIVE;
+  var SEPARATE = 11, SEPARATE2 = SEPARATE * SEPARATE;
+  var grid = new Map();
+
+  function cellKey(cx, cy) { return cx * 100000 + cy; }
+
+  function buildGrid() {
+    grid.clear();
+    for (var i = 0; i < birds.length; i++) {
+      var b = birds[i];
+      var key = cellKey(Math.floor(b.x / CELL), Math.floor(b.y / CELL));
+      var bucket = grid.get(key);
+      if (!bucket) { bucket = []; grid.set(key, bucket); }
+      bucket.push(i);
+    }
+  }
+
+  // Slow wandering heart of the flock: layered sines never quite repeat,
+  // so the cluster keeps stretching, folding and re-forming on its own.
+  function attractor(t) {
+    return {
+      x: W * 0.5 + Math.sin(t * 0.110) * W * 0.20 + Math.sin(t * 0.047 + 1.7) * W * 0.08,
+      y: H * 0.46 + Math.cos(t * 0.083 + 0.6) * H * 0.18 + Math.sin(t * 0.031 + 4.1) * H * 0.07
+    };
+  }
+
+  function step(dt, t) {
+    buildGrid();
+    var heart = attractor(t);
+    // breathing: cohesion swells and relaxes on a ~35s cycle,
+    // so the cloud visibly condenses, then loosens and billows out
+    var breath = 0.72 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.18));
+    var margin = Math.min(90, Math.min(W, H) * 0.18);
+    var touchR = Math.max(95, Math.min(W, H) * 0.30); // predator radius
+
+    // pointer speeds (a fast swipe startles a wider hole)
+    pointers.forEach(function (p) {
+      var dx = p.x - p.px, dy = p.y - p.py;
+      p.speed = p.speed * 0.7 + Math.sqrt(dx * dx + dy * dy) * 0.3;
+      p.px = p.x; p.py = p.y;
+    });
+
+    for (var i = 0; i < birds.length; i++) {
+      var b = birds[i];
+      var cx = Math.floor(b.x / CELL), cy = Math.floor(b.y / CELL);
+      var nCount = 0, avgVx = 0, avgVy = 0, avgX = 0, avgY = 0;
+      var sepX = 0, sepY = 0;
+
+      for (var gx = cx - 1; gx <= cx + 1; gx++) {
+        for (var gy = cy - 1; gy <= cy + 1; gy++) {
+          var bucket = grid.get(cellKey(gx, gy));
+          if (!bucket) continue;
+          for (var k = 0; k < bucket.length; k++) {
+            var j = bucket[k];
+            if (j === i) continue;
+            var o = birds[j];
+            var dx = o.x - b.x, dy = o.y - b.y;
+            var d2 = dx * dx + dy * dy;
+            if (d2 > PERCEIVE2 || d2 === 0) continue;
+            nCount++;
+            avgVx += o.vx; avgVy += o.vy; avgX += o.x; avgY += o.y;
+            if (d2 < SEPARATE2) {
+              var d = Math.sqrt(d2);
+              var push = (SEPARATE - d) / SEPARATE;
+              sepX -= (dx / d) * push;
+              sepY -= (dy / d) * push;
+            }
+          }
+        }
+      }
+
+      var ax = 0, ay = 0;
+
+      if (nCount > 0) {
+        // alignment — match the neighbours: this is what makes waves
+        // of turning ripple through the whole flock at once
+        ax += (avgVx / nCount - b.vx) * 0.055;
+        ay += (avgVy / nCount - b.vy) * 0.055;
+        // cohesion — drift toward the local centre of mass
+        var cohX = avgX / nCount - b.x, cohY = avgY / nCount - b.y;
+        var cohD = Math.sqrt(cohX * cohX + cohY * cohY) || 1;
+        ax += (cohX / cohD) * 0.038 * breath;
+        ay += (cohY / cohD) * 0.038 * breath;
+      }
+      // separation — personal space, keeps the cloud from collapsing to a point
+      ax += sepX * 0.16;
+      ay += sepY * 0.16;
+
+      // pull toward the wandering heart; stronger the farther away,
+      // plus a gentle tangential swirl around it so the mass rotates
+      // and folds instead of sitting as a static ball
+      var hx = heart.x - b.x, hy = heart.y - b.y;
+      var hd = Math.sqrt(hx * hx + hy * hy) || 1;
+      var pull = 0.008 + Math.min(0.11, Math.max(0, hd - 45) * 0.00055) * breath;
+      ax += (hx / hd) * pull + (-hy / hd) * 0.002;
+      ay += (hy / hd) * pull + (hx / hd) * 0.002;
+
+      // slow flow field — invisible currents that shear the flock
+      // into ribbons and curls
+      var flowA = Math.sin(b.x * 0.0038 + t * 0.21) * 1.6
+                + Math.cos(b.y * 0.0046 - t * 0.16) * 1.6;
+      ax += Math.cos(flowA) * 0.016;
+      ay += Math.sin(flowA) * 0.016;
+
+      // travelling density wave, like the dark pulses that roll
+      // across a real murmuration
+      var wave = Math.sin((b.x * 0.7 + b.y) * 0.012 - t * 1.7 + b.phase * 0.15);
+      ax += wave * 0.006;
+      ay += wave * 0.004;
+
+      // soft walls — turn back well before the edge
+      if (b.x < margin) ax += (margin - b.x) / margin * 0.14;
+      if (b.x > W - margin) ax -= (b.x - (W - margin)) / margin * 0.14;
+      if (b.y < margin) ay += (margin - b.y) / margin * 0.14;
+      if (b.y > H - margin) ay -= (b.y - (H - margin)) / margin * 0.14;
+
+      // limit ordinary steering so motion stays smooth, never jittery
+      var aMag = Math.sqrt(ax * ax + ay * ay);
+      var maxSteer = 0.16;
+      if (aMag > maxSteer) { ax = ax / aMag * maxSteer; ay = ay / aMag * maxSteer; }
+
+      // --- predator avoidance: part around the finger, swirl past it,
+      //     rejoin behind it. Applied after the steering cap so the
+      //     startle is instant and unmistakable. ---
+      var startled = 0;
+      pointers.forEach(function (p) {
+        var dx = b.x - p.x, dy = b.y - p.y;
+        var R = touchR + Math.min(70, p.speed * 2.2);
+        var d2 = dx * dx + dy * dy;
+        if (d2 > R * R) return;
+        var d = Math.sqrt(d2) || 0.001;
+        var f = (R - d) / R;
+        f = f * f;                                   // soft edge, hard core
+        var strength = 1.15 * f;
+        ax += (dx / d) * strength + (-dy / d) * strength * 0.55;  // flee + swirl
+        ay += (dy / d) * strength + (dx / d) * strength * 0.55;
+        if (f > startled) startled = f;
+      });
+      b.flee = Math.max(b.flee * 0.94, startled);
+
+      b.vx += ax * dt;
+      b.vy += ay * dt;
+
+      // speed limits: a calm cruise, faster only while startled
+      var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy) || 0.001;
+      var minSp = (1.25 + b.depth * 0.55) * speedScale;
+      var maxSp = ((2.35 + b.depth * 0.9) + b.flee * 3.4) * speedScale;
+      if (sp < minSp) { b.vx = b.vx / sp * minSp; b.vy = b.vy / sp * minSp; }
+      else if (sp > maxSp) { b.vx = b.vx / sp * maxSp; b.vy = b.vy / sp * maxSp; }
+
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      // hard clamp as a last resort (e.g. shoved into a corner by a finger)
+      if (b.x < 2) { b.x = 2; b.vx = Math.abs(b.vx); }
+      if (b.x > W - 2) { b.x = W - 2; b.vx = -Math.abs(b.vx); }
+      if (b.y < 2) { b.y = 2; b.vy = Math.abs(b.vy); }
+      if (b.y > H - 2) { b.y = H - 2; b.vy = -Math.abs(b.vy); }
+    }
+  }
+
+  /* ---------- rendering: pure white dots on black, nothing else ---------- */
+  function draw() {
+    // full opaque repaint — no fading trails, so every dot is pure white
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    for (var i = 0; i < birds.length; i++) {
+      var b = birds[i];
+      var r = (0.6 + b.depth * 0.65) * sizeScale;   // ~0.8px far … ~1.25px near at 1×
+      ctx.moveTo(b.x + r, b.y);
+      ctx.arc(b.x, b.y, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    // faint ring where a finger is, so the parting has a visible cause
+    pointers.forEach(function (p) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(255,255,255,0.10)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    });
+  }
+
+  /* ---------- main loop + adaptive quality ---------- */
+  var lastT = performance.now();
+  var simT = Math.random() * 100;
+  var fpsAccum = 0, fpsFrames = 0, fpsTimer = 0;
+
+  function frame(now) {
+    if (paused) return;
+    var elapsed = now - lastT;
+    lastT = now;
+    var dt = Math.min(elapsed / 16.667, 2.4);   // in 60fps units, clamped
+    if (dt <= 0) dt = 0.01;
+    simT += (elapsed / 1000) * speedScale;
+
+    step(dt, simT);
+    draw();
+
+    // if the phone can't hold ~45fps, quietly thin the flock; grow back if it can
+    fpsAccum += elapsed; fpsFrames++; fpsTimer += elapsed;
+    if (fpsTimer > 2500) {
+      var avg = fpsAccum / Math.max(1, fpsFrames);
+      if (avg > 23 && birds.length > 550) setCount(Math.max(550, Math.round(targetCount * 0.8)));
+      fpsAccum = 0; fpsFrames = 0; fpsTimer = 0;
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
+
+  resize();
+  seed();
+  // settle the flock for a moment before first paint so it opens
+  // already flowing as one cluster, not exploding from a seed blob
+  for (var s = 0; s < 55; s++) { simT += 1 / 60; step(1, simT); }
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
