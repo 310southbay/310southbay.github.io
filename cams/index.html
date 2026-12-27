@@ -1,15 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live Cams</title><style>body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,sans-serif}
-header{padding:14px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}h1{font-size:1.1rem;margin:0}
-input{flex:1;min-width:260px;padding:10px;border-radius:8px;border:1px solid #30363d;background:#161b22;color:#e6edf3}
-button{padding:10px 16px;border-radius:8px;border:0;background:#2f81f7;color:#fff;font-weight:600}
-iframe{width:100%;height:calc(100vh - 70px);border:0;background:#000}.hint{color:#8b949e;font-size:.85rem;padding:0 20px 10px}</style></head>
-<body><header><h1>Live Cams</h1><input id="u" placeholder="Paste tunnel URL from the Mac (https://….trycloudflare.com)">
-<button onclick="go()">Watch</button></header>
-<div class="hint">Stream runs from the Mac. If the picture is black, OBS/MediaMTX/tunnel is not running there. Login: tye + password.</div>
-<iframe id="f" allow="autoplay; fullscreen"></iframe>
-<script>const u=document.getElementById('u'),f=document.getElementById('f');
-u.value=localStorage.getItem('camurl')||'';
-function go(){let v=u.value.trim().replace(/\/$/,'');if(!v)return;localStorage.setItem('camurl',v);
-f.src=v.includes('/live/cams')?v:v+'/live/cams';}
-if(u.value)go();u.addEventListener('keydown',e=>{if(e.key==='Enter')go()});</script></body></html>
+header{padding:14px 20px}h1{font-size:1.1rem;margin:0}.hint{color:#8b949e;font-size:.85rem;margin-top:4px}
+iframe{width:100%;height:calc(100vh - 76px);border:0;background:#000}</style></head>
+<body><header><h1>Live Cams</h1><div class="hint">Login: tye + password. Black picture = OBS or stream server not running on the Mac.</div></header>
+<iframe src="https://cams.310southbay.com/live/cams" allow="autoplay; fullscreen"></iframe>
+</body></html>
