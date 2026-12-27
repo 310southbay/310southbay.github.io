@@ -1,7 +1,15 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live Cams</title><style>body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,sans-serif}
 header{padding:14px 20px}h1{font-size:1.1rem;margin:0}.hint{color:#8b949e;font-size:.85rem;margin-top:4px}
-iframe{width:100%;height:calc(100vh - 76px);border:0;background:#000}</style></head>
-<body><header><h1>Live Cams</h1><div class="hint">Login: tye + password. Black picture = OBS or stream server not running on the Mac.</div></header>
-<iframe src="https://tye310cams.skytunnel.pp.ua/live/cams" allow="autoplay; fullscreen"></iframe>
-</body></html>
+.bar{display:flex;gap:8px;padding:0 20px 14px}input{flex:1;background:#161b22;border:1px solid #30363d;border-radius:8px;color:#e6edf3;padding:10px;font-size:1rem}
+button{background:#238636;border:0;border-radius:8px;color:#fff;padding:10px 18px;font-size:1rem}
+iframe{width:100%;height:calc(100vh - 150px);border:0;background:#000}</style></head>
+<body><header><h1>Live Cams</h1><div class="hint">Paste the tunnel URL from the Run Stream Server window, tap Watch. Login tye + password.</div></header>
+<div class="bar"><input id="u" placeholder="https://....trycloudflare.com"><button onclick="go()">Watch</button></div>
+<iframe id="f" allowfullscreen></iframe>
+<script>
+const u=document.getElementById('u'),f=document.getElementById('f');
+u.value=localStorage.getItem('camurl')||'';
+function go(){let v=u.value.trim().replace(/\/$/,'');if(!v)return;if(!v.startsWith('http'))v='https://'+v;localStorage.setItem('camurl',v);f.src=v+'/live/cams';}
+if(u.value)go();
+</script></body></html>
